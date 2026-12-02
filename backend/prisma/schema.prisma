@@ -83,6 +83,14 @@ enum BrandVisitStage {
   MEETING_FAILED     // Встреча не состоялась
 }
 
+// Этапы воронки «Индивидуальные просчеты»
+enum CustomQuoteStatus {
+  NEW             // Новые просчеты
+  IN_CALCULATION  // На просчете
+  DONE            // Готово
+  REJECTED        // Отклонено
+}
+
 // Пользователи системы
 model User {
   id            String   @id @default(uuid())
@@ -131,6 +139,7 @@ model User {
   massTaskTemplateAssignments MassTaskTemplateManager[]
   weeklyPlanTasks         WeeklyPlanTask[] @relation("WeeklyPlanManager")
   weeklyPlanTasksCreated  WeeklyPlanTask[] @relation("WeeklyPlanCreator")
+  customQuotesCreated     CustomQuote[]    @relation("CustomQuoteCreator")
 
   @@index([email])
   @@index([role])
@@ -220,6 +229,41 @@ model BrandVisit {
   @@index([clientId])
   @@index([createdAt])
   @@map("brand_visits")
+}
+
+// Запрос менеджера на индивидуальный просчет технологу
+model CustomQuote {
+  id          String            @id @default(uuid())
+  number      Int               @unique
+  status      CustomQuoteStatus @default(NEW)
+  createdById String
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  createdBy User              @relation("CustomQuoteCreator", fields: [createdById], references: [id])
+  items     CustomQuoteItem[]
+
+  @@index([status])
+  @@index([createdById])
+  @@index([createdAt])
+  @@map("custom_quotes")
+}
+
+model CustomQuoteItem {
+  id            String   @id @default(uuid())
+  quoteId       String
+  name          String
+  quantity      Int
+  specification String   @db.Text
+  price         Decimal? @db.Decimal(12, 2)
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  quote CustomQuote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+
+  @@index([quoteId])
+  @@map("custom_quote_items")
 }
 
 // Лиды (продажи)

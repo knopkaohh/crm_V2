@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Layout from '@/components/Layout'
 import api from '@/lib/api'
 import { auth, type User } from '@/lib/auth'
-import { Plus, Search, Package, Trash2, FileText, CheckCircle2, Clock3 } from 'lucide-react'
+import { Plus, Search, Package, Trash2, FileText, CheckCircle2, Clock3, Calculator } from 'lucide-react'
 import Link from 'next/link'
 import { useDebounce } from '@/hooks/useDebounce'
 
@@ -95,9 +95,32 @@ export default function OrdersPage() {
   } | null>(null)
   const [designChatUrlInput, setDesignChatUrlInput] = useState('')
   const [currentUser, setCurrentUser] = useState<User | null>(null)
+  const [newQuoteCount, setNewQuoteCount] = useState(0)
 
   useEffect(() => {
     void auth.getCurrentUser().then(setCurrentUser).catch(() => setCurrentUser(null))
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    const loadNewQuotes = async () => {
+      try {
+        const response = await api.get('/custom-quotes/new-count', {
+          headers: { 'X-Skip-Cache': '1' },
+        })
+        if (!cancelled) setNewQuoteCount(Number(response.data?.count) || 0)
+      } catch (error) {
+        console.error('Failed to load custom quote count:', error)
+      }
+    }
+    void loadNewQuotes()
+    const timer = window.setInterval(loadNewQuotes, 20000)
+    window.addEventListener('focus', loadNewQuotes)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+      window.removeEventListener('focus', loadNewQuotes)
+    }
   }, [])
 
   const loadOrders = useCallback(async () => {
@@ -532,12 +555,24 @@ export default function OrdersPage() {
   return (
     <Layout>
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Заказы</h1>
             <p className="text-gray-600 dark:text-gray-300 mt-1">Управление производством и заказами</p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <Link
+              href="/orders/calculations"
+              className="relative inline-flex items-center gap-2 rounded-lg border border-primary-200 bg-white px-4 py-2 font-medium text-primary-700 transition-colors hover:bg-primary-50"
+            >
+              <Calculator className="h-5 w-5" />
+              <span>Индивидуальный просчет</span>
+              {newQuoteCount > 0 ? (
+                <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold leading-none text-white shadow">
+                  {newQuoteCount > 99 ? '99+' : newQuoteCount}
+                </span>
+              ) : null}
+            </Link>
             <Link
               href="/orders/new"
               className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
