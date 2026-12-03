@@ -40,6 +40,11 @@ export default function RootLayout({
   return (
     <html lang="ru">
       <body className={inter.className}>
+        <noscript>
+          <p style={{ padding: 24, fontFamily: 'sans-serif' }}>
+            CRM Birka Market не открывается без JavaScript. Включите его в настройках браузера.
+          </p>
+        </noscript>
         <ToastProvider>
           <NotificationListener />
           <PushNotificationManager />

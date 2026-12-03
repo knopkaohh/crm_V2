@@ -7,11 +7,18 @@ import { authenticate, AuthRequest } from '../middleware/auth';
 import { prisma } from '../utils/prisma';
 import { canAccessLeadByManager } from '../utils/leads-access';
 import {
+  getIsolatedUserIds,
   isClientHiddenFrom,
   isIsolatedRole,
   isOrderVisible,
   rejectIfLeadHidden,
 } from '../utils/isolated-access';
+
+async function canSeeCustomQuote(req: AuthRequest, createdById: string): Promise<boolean> {
+  if (isIsolatedRole(req.userRole)) return createdById === req.userId;
+  const isolatedIds = await getIsolatedUserIds();
+  return !isolatedIds.includes(createdById);
+}
 
 const router = express.Router();
 
@@ -323,6 +330,7 @@ router.get('/:id/download', authenticate, async (req: AuthRequest, res) => {
         order: { select: { managerId: true, creatorId: true } },
         projectSale: { select: { managerId: true } },
         client: { select: { id: true, createdById: true } },
+        customQuote: { select: { createdById: true } },
       },
     });
 
@@ -341,6 +349,12 @@ router.get('/:id/download', authenticate, async (req: AuthRequest, res) => {
 
     if (file.client && (await isClientHiddenFrom(req, file.client))) {
       return res.status(404).json({ error: 'Файл не найден' });
+    }
+
+    if (file.customQuoteId) {
+      if (!file.customQuote || !(await canSeeCustomQuote(req, file.customQuote.createdById))) {
+        return res.status(404).json({ error: 'Файл не найден' });
+      }
     }
 
     if (file.projectSaleId && file.projectSale) {
@@ -381,10 +395,17 @@ router.delete('/:id', authenticate, async (req: AuthRequest, res) => {
 
     const file = await prisma.file.findUnique({
       where: { id },
+      include: { customQuote: { select: { createdById: true } } },
     });
 
     if (!file) {
       return res.status(404).json({ error: 'Файл не найден' });
+    }
+
+    if (file.customQuoteId) {
+      if (!file.customQuote || !(await canSeeCustomQuote(req, file.customQuote.createdById))) {
+        return res.status(404).json({ error: 'Файл не найден' });
+      }
     }
 
     // Для файлов заказов — полный доступ всем ролям.
@@ -402,7 +423,12 @@ router.delete('/:id', authenticate, async (req: AuthRequest, res) => {
       if (!ok) {
         return res.status(403).json({ error: 'Недостаточно прав доступа' });
       }
-    } else if (!file.orderId && file.uploadedBy !== req.userId && req.userRole !== 'ADMIN') {
+    } else if (
+      !file.orderId &&
+      !file.customQuoteId &&
+      file.uploadedBy !== req.userId &&
+      req.userRole !== 'ADMIN'
+    ) {
       return res.status(403).json({ error: 'Недостаточно прав доступа' });
     }
 

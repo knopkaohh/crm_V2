@@ -242,6 +242,7 @@ model CustomQuote {
 
   createdBy User              @relation("CustomQuoteCreator", fields: [createdById], references: [id])
   items     CustomQuoteItem[]
+  files     File[]
 
   @@index([status])
   @@index([createdById])
@@ -649,6 +650,7 @@ model File {
   orderId     String?
   projectSaleId String?
   clientId    String?
+  customQuoteId String?
   uploadedBy  String   // User ID
   createdAt   DateTime @default(now())
 
@@ -657,11 +659,13 @@ model File {
   order       Order?       @relation(fields: [orderId], references: [id], onDelete: Cascade)
   projectSale ProjectSale? @relation(fields: [projectSaleId], references: [id], onDelete: Cascade)
   client      Client?      @relation("FileOnClient", fields: [clientId], references: [id], onDelete: Cascade)
+  customQuote CustomQuote? @relation(fields: [customQuoteId], references: [id], onDelete: Cascade)
 
   @@index([leadId])
   @@index([orderId])
   @@index([projectSaleId])
   @@index([clientId])
+  @@index([customQuoteId])
   @@map("files")
 }
 

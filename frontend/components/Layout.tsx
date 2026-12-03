@@ -32,6 +32,7 @@ export default function Layout({ children }: LayoutProps) {
   const pathname = usePathname()
   const [user, setUser] = useState<User | null>(null)
   const [initializing, setInitializing] = useState(true)
+  const [authSlow, setAuthSlow] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [notifications, setNotifications] = useState<any[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
@@ -60,6 +61,8 @@ export default function Layout({ children }: LayoutProps) {
       }
     }
     loadUser()
+    const slowTimer = window.setTimeout(() => setAuthSlow(true), 12000)
+    return () => window.clearTimeout(slowTimer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -164,11 +167,30 @@ export default function Layout({ children }: LayoutProps) {
     }
   }, [user])
 
-  if (initializing) {
-    return null
-  }
-  if (!user) {
-    return null
+  if (initializing || !user) {
+    return (
+      <div className="app-shell flex flex-col items-center justify-center gap-4 bg-gray-50 px-6 text-center">
+        <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-primary-600" />
+        <div>
+          <p className="text-lg font-semibold text-gray-900">CRM Birka Market</p>
+          <p className="mt-1 text-sm text-gray-500">Открываем страницу…</p>
+          {authSlow ? (
+            <p className="mt-3 max-w-xs text-sm text-gray-500">
+              Сервер долго не отвечает. Проверьте интернет и обновите страницу.
+            </p>
+          ) : null}
+        </div>
+        {authSlow ? (
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white"
+          >
+            Обновить
+          </button>
+        ) : null}
+      </div>
+    )
   }
 
   const menuItems = [

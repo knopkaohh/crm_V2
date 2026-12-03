@@ -1,4 +1,7 @@
 import express from 'express';
+import fs from 'fs';
+import path from 'path';
+import multer from 'multer';
 import { Prisma } from '@prisma/client';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { prisma } from '../utils/prisma';
@@ -12,12 +15,47 @@ import {
 
 const router = express.Router();
 
+const uploadDir = process.env.UPLOAD_DIR || './uploads';
+if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir, { recursive: true });
+}
+
+const quoteUpload = multer({
+  storage: multer.diskStorage({
+    destination: (_req, _file, cb) => cb(null, uploadDir),
+    filename: (_req, file, cb) => {
+      const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+      cb(null, uniqueSuffix + path.extname(file.originalname || ''));
+    },
+  }),
+  limits: {
+    fileSize: parseInt(process.env.MAX_FILE_SIZE || '52428800', 10),
+    files: 15,
+  },
+  fileFilter: (_req, file, cb) => {
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    const allowed = new Set([
+      '.jpg', '.jpeg', '.png', '.gif', '.webp', '.heic', '.heif', '.tif', '.tiff', '.svg',
+      '.pdf', '.doc', '.docx', '.txt', '.zip', '.rar', '.ai', '.psd', '.cdr',
+    ]);
+    if (allowed.has(ext) || file.mimetype.startsWith('image/') || file.mimetype === 'application/pdf') {
+      cb(null, true);
+      return;
+    }
+    cb(new Error('Этот тип файла не поддерживается'));
+  },
+});
+
 const quoteInclude = {
   createdBy: {
     select: { id: true, firstName: true, lastName: true },
   },
   items: {
     orderBy: { sortOrder: 'asc' as const },
+  },
+  files: {
+    select: { id: true, originalName: true, size: true, mimeType: true },
+    orderBy: { createdAt: 'asc' as const },
   },
 };
 
@@ -41,6 +79,7 @@ function serializeQuote(quote: QuoteWithItems) {
     updatedAt: quote.updatedAt,
     createdBy: quote.createdBy,
     items,
+    files: quote.files,
     totalAmount: quoteTotal(items.map((item) => item.price)),
   };
 }
@@ -87,24 +126,67 @@ router.get('/', authenticate, async (req: AuthRequest, res) => {
   }
 });
 
-router.post('/', authenticate, async (req: AuthRequest, res) => {
-  try {
-    if (!req.userId) {
-      return res.status(401).json({ error: 'Токен не предоставлен' });
-    }
+router.post(
+  '/',
+  authenticate,
+  (req: AuthRequest, res, next) => {
+    quoteUpload.array('files', 15)(req, res, (err: unknown) => {
+      if (!err) {
+        next();
+        return;
+      }
+      const uploaded = ((req as express.Request).files as Express.Multer.File[] | undefined) ?? [];
+      void removeUploads(uploaded);
+      if (err instanceof multer.MulterError) {
+        if (err.code === 'LIMIT_FILE_SIZE') {
+          res.status(400).json({ error: 'Файл больше 50 МБ' });
+          return;
+        }
+        if (err.code === 'LIMIT_FILE_COUNT') {
+          res.status(400).json({ error: 'Можно прикрепить не больше 15 файлов' });
+          return;
+        }
+        res.status(400).json({ error: 'Не удалось загрузить файл' });
+        return;
+      }
+      const message = err instanceof Error ? err.message : 'Не удалось загрузить файл';
+      res.status(400).json({ error: message });
+    });
+  },
+  async (req: AuthRequest, res) => {
+    const uploaded = ((req as express.Request).files as Express.Multer.File[] | undefined) ?? [];
+    try {
+      if (!req.userId) {
+        await removeUploads(uploaded);
+        return res.status(401).json({ error: 'Токен не предоставлен' });
+      }
 
-    const parsed = parseQuoteItems((req.body as { items?: unknown })?.items);
-    if (!parsed.ok) {
-      return res.status(400).json({ error: parsed.error });
-    }
+      const rawItems = (req.body as { items?: unknown })?.items;
+      let items: unknown = rawItems;
+      if (typeof rawItems === 'string') {
+        try {
+          items = JSON.parse(rawItems);
+        } catch {
+          await removeUploads(uploaded);
+          return res.status(400).json({ error: 'Некорректный список позиций' });
+        }
+      }
 
-    const created = await createQuote(req.userId, parsed.items);
-    res.status(201).json(serializeQuote(created));
-  } catch (error) {
-    console.error('custom-quotes create error:', error);
-    res.status(500).json({ error: 'Ошибка при создании просчета' });
-  }
-});
+      const parsed = parseQuoteItems(items);
+      if (!parsed.ok) {
+        await removeUploads(uploaded);
+        return res.status(400).json({ error: parsed.error });
+      }
+
+      const created = await createQuote(req.userId, parsed.items, uploaded);
+      res.status(201).json(serializeQuote(created));
+    } catch (error) {
+      console.error('custom-quotes create error:', error);
+      await removeUploads(uploaded);
+      res.status(500).json({ error: 'Ошибка при создании просчета' });
+    }
+  },
+);
 
 router.patch('/:id/status', authenticate, async (req: AuthRequest, res) => {
   try {
@@ -172,16 +254,12 @@ router.delete('/:id', authenticate, async (req: AuthRequest, res) => {
     if (!existing) {
       return res.status(404).json({ error: 'Просчет не найден' });
     }
-    if (existing.status !== 'NEW') {
-      return res.status(400).json({ error: 'Удалить можно только новый просчет' });
-    }
-    const isAuthor = existing.createdById === req.userId;
-    const isAdmin = req.userRole === 'ADMIN';
-    if (!isAuthor && !isAdmin) {
-      return res.status(403).json({ error: 'Удалить просчет может только его автор' });
-    }
-
+    const storedFiles = await prisma.file.findMany({
+      where: { customQuoteId: existing.id },
+      select: { path: true },
+    });
     await prisma.customQuote.delete({ where: { id: existing.id } });
+    await removeStoredFiles(storedFiles);
     res.json({ ok: true });
   } catch (error) {
     console.error('custom-quotes delete error:', error);
@@ -189,7 +267,11 @@ router.delete('/:id', authenticate, async (req: AuthRequest, res) => {
   }
 });
 
-async function createQuote(userId: string, items: Array<{ name: string; quantity: number; specification: string }>) {
+async function createQuote(
+  userId: string,
+  items: Array<{ name: string; quantity: number; specification: string }>,
+  files: Express.Multer.File[],
+) {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
       return await prisma.$transaction(async (tx) => {
@@ -205,6 +287,16 @@ async function createQuote(userId: string, items: Array<{ name: string; quantity
                 quantity: item.quantity,
                 specification: item.specification,
                 sortOrder: index,
+              })),
+            },
+            files: {
+              create: files.map((file) => ({
+                filename: file.filename,
+                originalName: displayFileName(file.originalname),
+                mimeType: file.mimetype || 'application/octet-stream',
+                size: file.size,
+                path: file.path,
+                uploadedBy: userId,
               })),
             },
           },
@@ -223,6 +315,21 @@ async function createQuote(userId: string, items: Array<{ name: string; quantity
     }
   }
   throw new Error('Не удалось назначить номер просчета');
+}
+
+function displayFileName(name: string) {
+  const source = name || 'file';
+  if (/[^\u0000-\u00ff]/.test(source)) return source;
+  const decoded = Buffer.from(source, 'latin1').toString('utf8');
+  return decoded.includes('\uFFFD') ? source : decoded;
+}
+
+async function removeUploads(files: Express.Multer.File[]) {
+  await Promise.all(files.map((file) => fs.promises.unlink(file.path).catch(() => undefined)));
+}
+
+async function removeStoredFiles(files: Array<{ path: string }>) {
+  await Promise.all(files.map((file) => fs.promises.unlink(file.path).catch(() => undefined)));
 }
 
 export default router;

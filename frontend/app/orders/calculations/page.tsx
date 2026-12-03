@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Layout from '@/components/Layout'
 import api from '@/lib/api'
-import { auth } from '@/lib/auth'
 import { useCoarsePointer } from '@/lib/use-coarse-pointer'
 import MobileStageSelect from '@/components/MobileStageSelect'
-import { Calculator, Plus, X } from 'lucide-react'
+import { downloadProtectedFile } from '@/lib/downloadProtectedFile'
+import { Calculator, Paperclip, Plus, X } from 'lucide-react'
 
 type QuoteStatus = 'NEW' | 'IN_CALCULATION' | 'DONE' | 'REJECTED'
 
@@ -17,6 +17,13 @@ interface QuoteItem {
   specification: string
   price: number | null
   sortOrder: number
+}
+
+interface QuoteFile {
+  id: string
+  originalName: string
+  size: number
+  mimeType: string
 }
 
 interface Quote {
@@ -30,6 +37,7 @@ interface Quote {
     lastName: string
   }
   items: QuoteItem[]
+  files?: QuoteFile[]
   totalAmount: number | null
 }
 
@@ -86,6 +94,14 @@ function emptyDraft(key: string): DraftItem {
   return { key, name: '', quantity: '', specification: '' }
 }
 
+async function downloadQuoteFile(file: QuoteFile) {
+  try {
+    await downloadProtectedFile(file.id, file.originalName)
+  } catch (error) {
+    alert(error instanceof Error ? error.message : 'Не удалось скачать файл')
+  }
+}
+
 function apiErrorMessage(error: unknown, fallback: string) {
   if (typeof error === 'object' && error && 'response' in error) {
     const message = (error as { response?: { data?: { error?: string } } }).response?.data?.error
@@ -95,13 +111,13 @@ function apiErrorMessage(error: unknown, fallback: string) {
 }
 
 export default function CustomQuotesPage() {
-  const [currentUser, setCurrentUser] = useState(() => auth.getCachedUser())
   const [quotes, setQuotes] = useState<Quote[]>([])
   const [loading, setLoading] = useState(true)
   const [draggedId, setDraggedId] = useState<string | null>(null)
   const [dragOver, setDragOver] = useState<QuoteStatus | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
   const [drafts, setDrafts] = useState<DraftItem[]>([emptyDraft('1')])
+  const [attachments, setAttachments] = useState<File[]>([])
   const [saving, setSaving] = useState(false)
   const [detail, setDetail] = useState<Quote | null>(null)
   const [priceDialog, setPriceDialog] = useState<{ quote: Quote; values: Record<string, string> } | null>(null)
@@ -112,10 +128,6 @@ export default function CustomQuotesPage() {
   const loadQuotes = useCallback(async () => {
     const response = await api.get('/custom-quotes', { headers: { 'X-Skip-Cache': '1' } })
     setQuotes(Array.isArray(response.data) ? response.data : [])
-  }, [])
-
-  useEffect(() => {
-    void auth.getCurrentUser().then(setCurrentUser).catch(() => setCurrentUser(auth.getCachedUser()))
   }, [])
 
   useEffect(() => {
@@ -147,6 +159,7 @@ export default function CustomQuotesPage() {
   const openCreate = () => {
     draftKey.current = 2
     setDrafts([emptyDraft('1')])
+    setAttachments([])
     setCreateOpen(true)
   }
 
@@ -177,15 +190,31 @@ export default function CustomQuotesPage() {
       }
     }
 
-    setSaving(true)
-    try {
-      await api.post('/custom-quotes', {
-        items: drafts.map((item) => ({
+    if (attachments.length > 15) {
+      alert('Можно прикрепить не больше 15 файлов')
+      return
+    }
+    if (attachments.some((file) => file.size > 50 * 1024 * 1024)) {
+      alert('Каждый файл должен быть не больше 50 МБ')
+      return
+    }
+
+    const formData = new FormData()
+    formData.append(
+      'items',
+      JSON.stringify(
+        drafts.map((item) => ({
           name: item.name.trim(),
           quantity: Number(item.quantity),
           specification: item.specification.trim(),
         })),
-      })
+      ),
+    )
+    attachments.forEach((file) => formData.append('files', file))
+
+    setSaving(true)
+    try {
+      await api.post('/custom-quotes', formData)
       setCreateOpen(false)
       await loadQuotes()
     } catch (error) {
@@ -372,22 +401,19 @@ export default function CustomQuotesPage() {
                           <h4 className="text-sm font-semibold text-gray-900">{formatQuoteNumber(quote.number)}</h4>
                           <p className="text-xs text-gray-500">{formatDate(quote.createdAt)}</p>
                         </div>
-                        {quote.status === 'NEW' &&
-                        (currentUser?.role === 'ADMIN' || currentUser?.id === quote.createdBy.id) ? (
-                          <button
-                            type="button"
-                            draggable={false}
-                            title="Удалить"
-                            onMouseDown={(event) => event.stopPropagation()}
-                            onClick={(event) => {
-                              event.stopPropagation()
-                              void deleteQuote(quote)
-                            }}
-                            className="rounded-md p-1 text-gray-400 transition hover:bg-red-50 hover:text-red-600"
-                          >
-                            <X className="h-4 w-4" />
-                          </button>
-                        ) : null}
+                        <button
+                          type="button"
+                          draggable={false}
+                          title="Удалить"
+                          onMouseDown={(event) => event.stopPropagation()}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            void deleteQuote(quote)
+                          }}
+                          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-gray-400 transition hover:bg-red-50 hover:text-red-600"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
                       </div>
                       <p className="mb-2 text-xs font-medium text-gray-600">{personName(quote.createdBy)}</p>
                       <ul className="space-y-1.5">
@@ -406,6 +432,27 @@ export default function CustomQuotesPage() {
                           </li>
                         ))}
                       </ul>
+                      {(quote.files ?? []).length > 0 ? (
+                        <ul className="mt-2 space-y-1">
+                          {(quote.files ?? []).map((file) => (
+                            <li key={file.id}>
+                              <button
+                                type="button"
+                                draggable={false}
+                                onMouseDown={(event) => event.stopPropagation()}
+                                onClick={(event) => {
+                                  event.stopPropagation()
+                                  void downloadQuoteFile(file)
+                                }}
+                                className="inline-flex max-w-full items-center gap-1 text-left text-xs font-medium text-primary-700 hover:underline"
+                              >
+                                <Paperclip className="h-3.5 w-3.5 shrink-0" />
+                                <span className="truncate">{file.originalName}</span>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
                       {coarsePointer ? (
                         <MobileStageSelect
                           value={quote.status}
@@ -528,6 +575,39 @@ export default function CustomQuotesPage() {
               >
                 + позицию
               </button>
+              <div className="rounded-xl border border-dashed border-gray-300 p-4">
+                <label className="block text-sm font-medium text-gray-700">
+                  Файлы
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/*,.pdf,.doc,.docx,.txt,.zip,.rar,.heic,.heif,.ai,.psd,.cdr"
+                    onChange={(event) => {
+                      const picked = Array.from(event.target.files ?? [])
+                      setAttachments((current) => [...current, ...picked].slice(0, 15))
+                      event.target.value = ''
+                    }}
+                    className="mt-2 block w-full text-sm text-gray-600"
+                  />
+                </label>
+                <p className="mt-1 text-xs text-gray-500">Фото, PDF, документы. До 15 файлов, каждый до 50 МБ.</p>
+                {attachments.length > 0 ? (
+                  <ul className="mt-3 space-y-1">
+                    {attachments.map((file, index) => (
+                      <li key={`${file.name}-${file.size}-${index}`} className="flex items-center justify-between gap-2 text-sm text-gray-700">
+                        <span className="truncate">{file.name}</span>
+                        <button
+                          type="button"
+                          onClick={() => setAttachments((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                          className="shrink-0 text-xs font-medium text-red-600"
+                        >
+                          Убрать
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
             </div>
             <div className="flex justify-end gap-2 border-t border-gray-200 px-5 py-4">
               <button
@@ -586,6 +666,25 @@ export default function CustomQuotesPage() {
                   ) : null}
                 </div>
               ))}
+              {(detail.files ?? []).length > 0 ? (
+                <div className="rounded-xl border border-gray-200 p-4">
+                  <p className="text-sm font-semibold text-gray-800">Файлы</p>
+                  <ul className="mt-2 space-y-2">
+                    {(detail.files ?? []).map((file) => (
+                      <li key={file.id}>
+                        <button
+                          type="button"
+                          onClick={() => void downloadQuoteFile(file)}
+                          className="inline-flex max-w-full items-center gap-2 text-left text-sm font-medium text-primary-700 hover:underline"
+                        >
+                          <Paperclip className="h-4 w-4 shrink-0" />
+                          <span className="truncate">{file.originalName}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
               {detail.totalAmount != null ? (
                 <p className="text-right text-base font-semibold text-gray-900">
                   Сумма просчета {formatMoney(detail.totalAmount)}
