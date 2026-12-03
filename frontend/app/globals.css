@@ -36,6 +36,33 @@ body {
   color: var(--color-text);
 }
 
+/* Safari на iPhone считает 100vh вместе с адресной строкой, из-за этого оболочка выше экрана. */
+.app-shell {
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100vh;
+  max-height: 100dvh;
+}
+
+.app-scroll {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+/* На телефоне вложенная прокрутка колонок не едет. Листается вся страница. */
+@media (pointer: coarse) {
+  .board-column-scroll {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 /* Components helpers */
 .surface {
   background-color: var(--color-surface);

@@ -2,6 +2,8 @@
 
 import { useRef, useState } from 'react'
 import { CalendarClock, FileText, Phone, ShoppingCart, UserX, X } from 'lucide-react'
+import { useCoarsePointer } from '@/lib/use-coarse-pointer'
+import MobileStageSelect from '@/components/MobileStageSelect'
 
 export const FUNNEL_STAGES = [
   { id: 'NEW_LEAD', label: 'Новый лид', dot: 'bg-emerald-500' },
@@ -68,6 +70,7 @@ export default function LeadFunnel({
   const [dragId, setDragId] = useState<string | null>(null)
   const [dragOverStage, setDragOverStage] = useState<string | null>(null)
   const suppressClickRef = useRef(false)
+  const coarsePointer = useCoarsePointer()
 
   const stageOf = (lead: FunnelLead): FunnelStageId => {
     const found = FUNNEL_STAGES.find((stage) => stage.id === lead.funnelStage)
@@ -80,7 +83,7 @@ export default function LeadFunnel({
         <div className="px-4 text-center sm:px-48">
           <h2 className="text-xl font-semibold text-gray-900">Воронка</h2>
           <p className="text-sm text-gray-500">
-            Нажмите карточку, чтобы открыть лид. Перетащите её, чтобы сменить этап.
+            Нажмите карточку, чтобы открыть лид. Этап меняется перетаскиванием или списком на телефоне.
           </p>
         </div>
         <button
@@ -98,7 +101,7 @@ export default function LeadFunnel({
           <div className="h-12 w-12 animate-spin rounded-full border-4 border-primary-100 border-t-primary-500" />
         </div>
       ) : (
-        <div className="overflow-x-auto pb-2">
+        <div className="app-scroll overflow-x-auto pb-2">
         <div className="mx-auto flex w-max min-w-full justify-center gap-3">
           {FUNNEL_STAGES.map((stage) => {
             const columnLeads = leads.filter((lead) => stageOf(lead) === stage.id)
@@ -143,7 +146,7 @@ export default function LeadFunnel({
                       return (
                         <article
                           key={lead.id}
-                          draggable
+                          draggable={!coarsePointer}
                           role="link"
                           tabIndex={0}
                           onDragStart={() => {
@@ -216,6 +219,13 @@ export default function LeadFunnel({
                             <p className="mt-2 text-[11px] text-gray-400">
                               {lead.manager.firstName} {lead.manager.lastName}
                             </p>
+                          ) : null}
+                          {coarsePointer ? (
+                            <MobileStageSelect
+                              value={stageOf(lead)}
+                              options={FUNNEL_STAGES.map((stage) => ({ value: stage.id, label: stage.label }))}
+                              onChange={(stage) => onStageChange(lead.id, stage as FunnelStageId)}
+                            />
                           ) : null}
                           <div className="mt-3 grid grid-cols-1 gap-1.5">
                             <button

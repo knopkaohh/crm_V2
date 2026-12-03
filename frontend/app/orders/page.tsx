@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Layout from '@/components/Layout'
 import api from '@/lib/api'
 import { auth, type User } from '@/lib/auth'
+import { useCoarsePointer } from '@/lib/use-coarse-pointer'
+import MobileStageSelect from '@/components/MobileStageSelect'
 import { Plus, Search, Package, Trash2, FileText, CheckCircle2, Clock3, Calculator } from 'lucide-react'
 import Link from 'next/link'
 import { useDebounce } from '@/hooks/useDebounce'
@@ -96,6 +98,7 @@ export default function OrdersPage() {
   const [designChatUrlInput, setDesignChatUrlInput] = useState('')
   const [currentUser, setCurrentUser] = useState<User | null>(null)
   const [newQuoteCount, setNewQuoteCount] = useState(0)
+  const coarsePointer = useCoarsePointer()
 
   useEffect(() => {
     void auth.getCurrentUser().then(setCurrentUser).catch(() => setCurrentUser(null))
@@ -185,17 +188,9 @@ export default function OrdersPage() {
     setDragOverStatus(null)
   }, [])
 
-  const handleDrop = async (e: React.DragEvent, newStatus: string) => {
-    e.preventDefault()
-    setDragOverStatus(null)
-    
-    if (!draggedOrder) return
-
-    const order = orders.find((o) => o.id === draggedOrder)
-    if (!order) {
-      setDraggedOrder(null)
-      return
-    }
+  const moveOrder = async (orderId: string, newStatus: string) => {
+    const order = orders.find((o) => o.id === orderId)
+    if (!order) return
 
     const targetStatus =
       newStatus === 'DESIGN_IN_DEVELOPMENT' || newStatus === 'DESIGN_ON_APPROVAL'
@@ -210,17 +205,12 @@ export default function OrdersPage() {
           (newStatus === 'DESIGN_ON_APPROVAL' && getDesignStage(order) !== 'ON_APPROVAL'))
       )
     ) {
-      setDraggedOrder(null)
       return
     }
 
-    // Оптимистичное обновление - сразу обновляем локальное состояние
     const previousStatus = order.status
-    setOrders((prevOrders) =>
-      prevOrders.map((o) =>
-        o.id === draggedOrder ? { ...o, status: targetStatus } : o
-      )
-    )
+    const previousStage = order.designStage
+    const previousRevision = order.designNeedsRevision
     const nextDesignStage =
       targetStatus === 'DESIGN_APPROVAL'
         ? newStatus === 'DESIGN_ON_APPROVAL'
@@ -231,29 +221,52 @@ export default function OrdersPage() {
       targetStatus === 'DESIGN_APPROVAL' && newStatus === 'DESIGN_ON_APPROVAL'
         ? false
         : order.designNeedsRevision
+
     setOrders((prevOrders) =>
       prevOrders.map((o) =>
-        o.id === draggedOrder ? { ...o, status: targetStatus, designStage: nextDesignStage, designNeedsRevision: nextDesignNeedsRevision } : o
+        o.id === orderId
+          ? {
+              ...o,
+              status: targetStatus,
+              designStage: nextDesignStage,
+              designNeedsRevision: nextDesignNeedsRevision,
+            }
+          : o
       )
     )
-    setDraggedOrder(null)
 
     try {
-      await api.put(`/orders/${draggedOrder}`, {
+      await api.put(`/orders/${orderId}`, {
         status: targetStatus,
-        ...(targetStatus === 'DESIGN_APPROVAL' ? { designStage: nextDesignStage, designNeedsRevision: nextDesignNeedsRevision } : {}),
+        ...(targetStatus === 'DESIGN_APPROVAL'
+          ? { designStage: nextDesignStage, designNeedsRevision: nextDesignNeedsRevision }
+          : {}),
       })
-      // Успешно обновлено - состояние уже обновлено оптимистично
     } catch (error) {
       console.error('Failed to update order status:', error)
-      // Откатываем изменения при ошибке
       setOrders((prevOrders) =>
         prevOrders.map((o) =>
-          o.id === draggedOrder ? { ...o, status: previousStatus } : o
+          o.id === orderId
+            ? {
+                ...o,
+                status: previousStatus,
+                designStage: previousStage,
+                designNeedsRevision: previousRevision,
+              }
+            : o
         )
       )
       alert('Ошибка при изменении статуса заказа')
     }
+  }
+
+  const handleDrop = async (e: React.DragEvent, newStatus: string) => {
+    e.preventDefault()
+    setDragOverStatus(null)
+    const orderId = draggedOrder
+    setDraggedOrder(null)
+    if (!orderId) return
+    await moveOrder(orderId, newStatus)
   }
 
   const getOrderIndicatorColor = (order: Order) => {
@@ -642,18 +655,18 @@ export default function OrdersPage() {
                     </span>
                   </div>
                 </div>
-                <div className="p-4 space-y-3 max-h-[650px] overflow-y-auto">
+                <div className="board-column-scroll max-h-[650px] space-y-3 overflow-y-auto p-4">
                   {statusOrders.filter(order => order).map((order) => {
                     const indicatorColors = getOrderIndicatorColor(order)
                     const chips = getOrderProgressChips(order)
                     return (
                     <div
                       key={order.id}
-                      draggable
+                      draggable={!coarsePointer}
                       onDragStart={(e) => handleDragStart(e, order.id)}
-                      className={`rounded-2xl border border-gray-200 p-3 shadow-sm hover:shadow-md transition-shadow border-l-4 ${indicatorColors.border} ${indicatorColors.bg} cursor-move relative ${
-                        draggedOrder === order.id ? 'opacity-50' : ''
-                      }`}
+                      className={`relative rounded-2xl border border-l-4 border-gray-200 p-3 shadow-sm transition-shadow hover:shadow-md ${indicatorColors.border} ${indicatorColors.bg} ${
+                        coarsePointer ? 'cursor-pointer' : 'cursor-move'
+                      } ${draggedOrder === order.id ? 'opacity-50' : ''}`}
                       onClick={() => router.push(`/orders/${order.id}`)}
                     >
                       <div className="flex items-start justify-between mb-2 gap-2">
@@ -713,6 +726,22 @@ export default function OrdersPage() {
                         )}
                       </div>
                       
+                      {coarsePointer ? (
+                        <MobileStageSelect
+                          value={
+                            order.status === 'DESIGN_APPROVAL'
+                              ? getDesignStage(order) === 'ON_APPROVAL'
+                                ? 'DESIGN_ON_APPROVAL'
+                                : 'DESIGN_IN_DEVELOPMENT'
+                              : order.status
+                          }
+                          options={columns.map((column) => ({ value: column.key, label: column.label }))}
+                          onChange={(status) => {
+                            void moveOrder(order.id, status)
+                          }}
+                        />
+                      ) : null}
+
                       {/* Кнопка "Взять в работу" для новых заказов */}
                       {order.status === 'NEW_ORDER' && !order.designTakenAt && (
                         <div className="mt-3 pt-3 border-t border-gray-200">

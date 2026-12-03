@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation'
 import Layout from '@/components/Layout'
 import api from '@/lib/api'
 import { auth, type User } from '@/lib/auth'
+import { useCoarsePointer } from '@/lib/use-coarse-pointer'
+import MobileStageSelect from '@/components/MobileStageSelect'
 import { getCurrentMonthInput, formatPeriodLabel } from '@/lib/sales-report'
 import {
   ClipboardList,
@@ -148,6 +150,7 @@ export default function WorkTasksPage() {
   const [tasks, setTasks] = useState<WorkTask[]>([])
   const [loading, setLoading] = useState(true)
   const [draggedTask, setDraggedTask] = useState<string | null>(null)
+  const coarsePointer = useCoarsePointer()
   const [dragOverStatus, setDragOverStatus] = useState<string | null>(null)
 
   const [modalOpen, setModalOpen] = useState(false)
@@ -274,34 +277,32 @@ export default function WorkTasksPage() {
 
   const handleDragLeave = useCallback(() => setDragOverStatus(null), [])
 
-  const handleDrop = async (e: React.DragEvent, newStatus: string) => {
-    e.preventDefault()
-    setDragOverStatus(null)
-    if (!canEditBoard || !draggedTask) return
-
-    const task = tasks.find((t) => t.id === draggedTask)
-    if (!task || task.status === newStatus) {
-      setDraggedTask(null)
-      return
-    }
+  const moveTask = async (taskId: string, newStatus: string) => {
+    if (!canEditBoard) return
+    const task = tasks.find((t) => t.id === taskId)
+    if (!task || task.status === newStatus) return
 
     const previousStatus = task.status
-    setTasks((prev) =>
-      prev.map((t) => (t.id === draggedTask ? { ...t, status: newStatus } : t)),
-    )
-    setDraggedTask(null)
+    setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, status: newStatus } : t)))
 
     try {
-      await api.put(`/tasks/${draggedTask}`, { status: newStatus })
+      await api.put(`/tasks/${taskId}`, { status: newStatus })
       await loadTasks()
       await loadStats()
     } catch (error) {
       console.error('Failed to update task status:', error)
-      setTasks((prev) =>
-        prev.map((t) => (t.id === draggedTask ? { ...t, status: previousStatus } : t)),
-      )
+      setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, status: previousStatus } : t)))
       alert('Не удалось обновить статус задачи')
     }
+  }
+
+  const handleDrop = async (e: React.DragEvent, newStatus: string) => {
+    e.preventDefault()
+    setDragOverStatus(null)
+    const taskId = draggedTask
+    setDraggedTask(null)
+    if (!taskId) return
+    await moveTask(taskId, newStatus)
   }
 
   const handleDeleteTask = async (taskId: string) => {
@@ -681,7 +682,7 @@ export default function WorkTasksPage() {
                       </span>
                     </div>
                   </div>
-                  <div className="p-4 space-y-3 max-h-[calc(100vh-22rem)] overflow-y-auto">
+                  <div className="board-column-scroll max-h-[calc(100dvh-22rem)] space-y-3 overflow-y-auto p-4">
                     {columnTasks.length === 0 ? (
                       <p className="text-xs text-gray-400 text-center py-6">Нет задач</p>
                     ) : (
@@ -697,9 +698,9 @@ export default function WorkTasksPage() {
                         return (
                           <div
                             key={task.id}
-                            draggable={canEditBoard}
+                            draggable={canEditBoard && !coarsePointer}
                             onDragStart={(e) => handleDragStart(e, task.id)}
-                            className={`rounded-2xl border border-gray-200 p-3 shadow-sm hover:shadow-md transition-shadow border-l-4 ${cardStyle.border} ${cardStyle.bg} ${canEditBoard ? 'cursor-move' : 'cursor-pointer'} ${
+                            className={`rounded-2xl border border-gray-200 p-3 shadow-sm hover:shadow-md transition-shadow border-l-4 ${cardStyle.border} ${cardStyle.bg} ${canEditBoard && !coarsePointer ? 'cursor-move' : 'cursor-pointer'} ${
                               draggedTask === task.id ? 'opacity-50' : ''
                             }`}
                             onClick={() => router.push(`/tasks/${task.id}`)}
@@ -773,6 +774,15 @@ export default function WorkTasksPage() {
                                 )}
                               </div>
                             </div>
+                            {coarsePointer && canEditBoard ? (
+                              <MobileStageSelect
+                                value={task.status}
+                                options={COLUMNS.map((column) => ({ value: column.key, label: column.label }))}
+                                onChange={(status) => {
+                                  void moveTask(task.id, status)
+                                }}
+                              />
+                            ) : null}
                           </div>
                         )
                       })

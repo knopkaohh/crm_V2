@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Layout from '@/components/Layout'
 import api from '@/lib/api'
 import { auth } from '@/lib/auth'
+import { useCoarsePointer } from '@/lib/use-coarse-pointer'
+import MobileStageSelect from '@/components/MobileStageSelect'
 import { Calculator, Plus, X } from 'lucide-react'
 
 type QuoteStatus = 'NEW' | 'IN_CALCULATION' | 'DONE' | 'REJECTED'
@@ -105,6 +107,7 @@ export default function CustomQuotesPage() {
   const [priceDialog, setPriceDialog] = useState<{ quote: Quote; values: Record<string, string> } | null>(null)
   const draftKey = useRef(2)
   const suppressClickRef = useRef(false)
+  const coarsePointer = useCoarsePointer()
 
   const loadQuotes = useCallback(async () => {
     const response = await api.get('/custom-quotes', { headers: { 'X-Skip-Cache': '1' } })
@@ -329,14 +332,14 @@ export default function CustomQuotesPage() {
                     </span>
                   </div>
                 </div>
-                <div className="max-h-[700px] space-y-3 overflow-y-auto p-4">
+                <div className="board-column-scroll max-h-[700px] space-y-3 overflow-y-auto p-4">
                   {columnQuotes.length === 0 ? (
                     <p className="py-6 text-center text-sm text-gray-400">Пусто</p>
                   ) : null}
                   {columnQuotes.map((quote) => (
                     <article
                       key={quote.id}
-                      draggable
+                      draggable={!coarsePointer}
                       onDragStart={(event) => {
                         suppressClickRef.current = true
                         setDraggedId(quote.id)
@@ -403,6 +406,19 @@ export default function CustomQuotesPage() {
                           </li>
                         ))}
                       </ul>
+                      {coarsePointer ? (
+                        <MobileStageSelect
+                          value={quote.status}
+                          options={COLUMNS.map((column) => ({ value: column.key, label: column.label }))}
+                          onChange={(status) => {
+                            if (status === 'DONE') {
+                              openPrices(quote)
+                              return
+                            }
+                            void handleDrop(status as QuoteStatus, quote.id)
+                          }}
+                        />
+                      ) : null}
                       {quote.totalAmount != null ? (
                         <p className="mt-2 text-sm font-semibold text-primary-700">
                           Сумма {formatMoney(quote.totalAmount)}

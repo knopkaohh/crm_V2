@@ -7,6 +7,8 @@ import { FunnelModeToggle, type FunnelMode } from '@/components/FunnelModeToggle
 import api from '@/lib/api'
 import { apiCache } from '@/lib/cache'
 import { auth, type User } from '@/lib/auth'
+import { useCoarsePointer } from '@/lib/use-coarse-pointer'
+import MobileStageSelect from '@/components/MobileStageSelect'
 import { Kanban, Plus, Loader2, UserCircle, Building2, X, Paperclip } from 'lucide-react'
 
 type ProjectSaleStage =
@@ -238,6 +240,7 @@ export default function ProjectSalesPage() {
   )
   const [batchSaving, setBatchSaving] = useState(false)
   const [dragId, setDragId] = useState<string | null>(null)
+  const coarsePointer = useCoarsePointer()
   const [dragOverStage, setDragOverStage] = useState<string | null>(null)
   const touchStartX = useRef(0)
 
@@ -451,23 +454,15 @@ export default function ProjectSalesPage() {
     setDragOverStage(null)
   }
 
-  const onDropProjectColumn = async (e: React.DragEvent, stage: ProjectSaleStage) => {
-    e.preventDefault()
-    setDragOverStage(null)
-
-    if (!dragId) return
-    const prev = projectItems.find((i) => i.id === dragId)
-    if (!prev || prev.stage === stage) {
-      setDragId(null)
-      return
-    }
+  const moveProjectStage = async (id: string, stage: ProjectSaleStage) => {
+    const prev = projectItems.find((i) => i.id === id)
+    if (!prev || prev.stage === stage) return
     if (!canActOnSale(prev, currentUser)) {
-      setDragId(null)
       alert('Недостаточно прав для перемещения этой карточки')
       return
     }
     try {
-      const res = await api.patch(`/project-sales/${dragId}/stage`, { stage })
+      const res = await api.patch(`/project-sales/${id}/stage`, { stage })
       mergeProjectRow(res.data as ProjectSaleRow)
     } catch (err: unknown) {
       console.error(err)
@@ -476,28 +471,18 @@ export default function ProjectSalesPage() {
           ? (err as { response?: { data?: { error?: string } } }).response?.data?.error
           : undefined
       alert(msg || 'Не удалось переместить карточку')
-    } finally {
-      setDragId(null)
     }
   }
 
-  const onDropBrandVisitColumn = async (e: React.DragEvent, stage: BrandVisitStage) => {
-    e.preventDefault()
-    setDragOverStage(null)
-
-    if (!dragId) return
-    const prev = brandVisitItems.find((i) => i.id === dragId)
-    if (!prev || prev.stage === stage) {
-      setDragId(null)
-      return
-    }
+  const moveBrandVisitStage = async (id: string, stage: BrandVisitStage) => {
+    const prev = brandVisitItems.find((i) => i.id === id)
+    if (!prev || prev.stage === stage) return
     if (!canActOnBrandVisit(prev, currentUser)) {
-      setDragId(null)
       alert('Недостаточно прав для перемещения этой карточки')
       return
     }
     try {
-      const res = await api.patch(`/brand-visits/${dragId}/stage`, { stage })
+      const res = await api.patch(`/brand-visits/${id}/stage`, { stage })
       mergeBrandVisitRow(res.data as BrandVisitRow)
     } catch (err: unknown) {
       console.error(err)
@@ -506,9 +491,25 @@ export default function ProjectSalesPage() {
           ? (err as { response?: { data?: { error?: string } } }).response?.data?.error
           : undefined
       alert(msg || 'Не удалось переместить карточку')
-    } finally {
-      setDragId(null)
     }
+  }
+
+  const onDropProjectColumn = async (e: React.DragEvent, stage: ProjectSaleStage) => {
+    e.preventDefault()
+    setDragOverStage(null)
+    const id = dragId
+    setDragId(null)
+    if (!id) return
+    await moveProjectStage(id, stage)
+  }
+
+  const onDropBrandVisitColumn = async (e: React.DragEvent, stage: BrandVisitStage) => {
+    e.preventDefault()
+    setDragOverStage(null)
+    const id = dragId
+    setDragId(null)
+    if (!id) return
+    await moveBrandVisitStage(id, stage)
   }
 
   const onFunnelTouchStart = (e: React.TouchEvent) => {
@@ -751,11 +752,11 @@ export default function ProjectSalesPage() {
                     </span>
                   </div>
                 </div>
-                <div className="p-4 space-y-3 max-h-[650px] overflow-y-auto">
+                <div className="board-column-scroll max-h-[650px] space-y-3 overflow-y-auto p-4">
                   {columnItems.map((row) => {
                     const indicator = getStageIndicator(row.stage)
                     const canAct = canActOnSale(row, currentUser)
-                    const draggable = canAct
+                    const draggable = canAct && !coarsePointer
                     return (
                       <div
                         key={row.id}
@@ -775,6 +776,15 @@ export default function ProjectSalesPage() {
                           {row.manager.firstName} {row.manager.lastName}
                         </p>
                         <p className="text-xs text-gray-400 mt-1">{formatCardDate(row.createdAt)}</p>
+                        {coarsePointer && canAct ? (
+                          <MobileStageSelect
+                            value={row.stage}
+                            options={PROJECT_STAGES.map((stage) => ({ value: stage.id, label: stage.label }))}
+                            onChange={(stage) => {
+                              void moveProjectStage(row.id, stage as ProjectSaleStage)
+                            }}
+                          />
+                        ) : null}
 
                         {row.stage === 'NEW_BRANDS' && canAct && (
                           <div className="mt-3 pt-3 border-t border-gray-200">
@@ -923,11 +933,11 @@ export default function ProjectSalesPage() {
                         </span>
                       </div>
                     </div>
-                    <div className="p-4 space-y-3 max-h-[650px] overflow-y-auto">
+                    <div className="board-column-scroll max-h-[650px] space-y-3 overflow-y-auto p-4">
                       {columnItems.map((row) => {
                         const indicator = getBrandVisitStageIndicator(row.stage)
                         const canAct = canActOnBrandVisit(row, currentUser)
-                        const draggable = canAct
+                        const draggable = canAct && !coarsePointer
                         return (
                           <div
                             key={row.id}
@@ -949,6 +959,15 @@ export default function ProjectSalesPage() {
                               {row.manager.firstName} {row.manager.lastName}
                             </p>
                             <p className="text-xs text-gray-400 mt-1">{formatCardDate(row.createdAt)}</p>
+                            {coarsePointer && canAct ? (
+                              <MobileStageSelect
+                                value={row.stage}
+                                options={BRAND_VISIT_STAGES.map((stage) => ({ value: stage.id, label: stage.label }))}
+                                onChange={(stage) => {
+                                  void moveBrandVisitStage(row.id, stage as BrandVisitStage)
+                                }}
+                              />
+                            ) : null}
 
                             {row.stage === 'NEW_BRANDS' && canAct && (
                               <div className="mt-3 pt-3 border-t border-gray-200">

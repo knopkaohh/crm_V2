@@ -189,14 +189,14 @@ export default function Layout({ children }: LayoutProps) {
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/')
 
   return (
-    <div className="flex h-screen bg-gray-50">
+    <div className="app-shell flex min-h-0 bg-gray-50">
       {/* Sidebar */}
       <aside
-        className={`fixed md:static inset-y-0 left-0 z-50 w-64 bg-white shadow-lg transform ${
+        className={`fixed left-0 top-0 z-50 h-dvh w-64 transform bg-white shadow-lg md:static md:h-auto md:max-h-none ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         } transition-transform duration-300 ease-in-out`}
       >
-        <div className="flex flex-col h-full">
+        <div className="flex h-full flex-col pb-[env(safe-area-inset-bottom)]">
           {/* Logo */}
           <div className="flex items-center justify-center border-b border-gray-200 relative" style={{ height: '60px' }}>
             <Link 
@@ -267,13 +267,14 @@ export default function Layout({ children }: LayoutProps) {
       </aside>
 
       {/* Main content */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {/* Top bar */}
-        <header className="bg-white shadow-sm border-b border-gray-200">
+        <header className="shrink-0 border-b border-gray-200 bg-white pt-[env(safe-area-inset-top)] shadow-sm">
           <div className="flex items-center justify-between px-4 py-3">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="md:hidden text-gray-500 hover:text-gray-700"
+              className="inline-flex h-11 w-11 items-center justify-center text-gray-500 hover:text-gray-700 md:hidden"
+              aria-label="Открыть меню"
             >
               <Menu className="h-6 w-6" />
             </button>
@@ -302,7 +303,9 @@ export default function Layout({ children }: LayoutProps) {
         </header>
 
         {/* Page content */}
-        <main className="flex-1 overflow-y-auto p-6">{children}</main>
+        <main className="app-scroll min-h-0 flex-1 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
+          {children}
+        </main>
       </div>
 
       {/* Overlay for mobile */}
@@ -315,9 +318,9 @@ export default function Layout({ children }: LayoutProps) {
 
       {/* Today Contacts Modal */}
       {showTodayContactsModal && todayContacts.length > 0 && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black bg-opacity-50" onClick={() => setShowTodayContactsModal(false)}></div>
-          <div className="relative bg-white rounded-lg shadow-xl border border-gray-200 w-full max-w-2xl max-h-[80vh] flex flex-col">
+          <div className="relative flex max-h-[85dvh] w-full max-w-2xl flex-col rounded-lg border border-gray-200 bg-white shadow-xl">
             {/* Modal Header */}
             <div className="flex items-center justify-between p-4 border-b border-gray-200">
               <div className="flex items-center gap-2">
@@ -338,7 +341,7 @@ export default function Layout({ children }: LayoutProps) {
             </div>
 
             {/* Modal Content */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
               {loadingTodayContacts ? (
                 <div className="flex items-center justify-center h-32">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
