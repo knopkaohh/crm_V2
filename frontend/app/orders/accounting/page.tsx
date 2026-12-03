@@ -633,7 +633,7 @@ export default function OrderAccountingPage() {
 
   return (
     <Layout>
-      <div className="space-y-6 max-h-[calc(100vh-8rem)] min-h-0 flex flex-col">
+      <div className="flex min-h-0 max-h-[calc(100dvh-8rem)] flex-col space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 flex-shrink-0">
           <div>
             <div className="flex items-center gap-2">
@@ -781,7 +781,7 @@ export default function OrderAccountingPage() {
 
         <div className="flex-1 min-h-0 overflow-hidden rounded-3xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-xl shadow-primary-900/5 flex flex-col">
           <div className="flex-1 min-h-0 overflow-auto">
-            <table className="w-full table-fixed border-collapse text-sm">
+            <table className="w-full min-w-[48rem] table-fixed border-collapse text-sm">
               <thead className="sticky top-0 z-10">
                 <tr>
                   <th className={`${thClass} w-10`} aria-label="Развернуть" />

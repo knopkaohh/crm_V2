@@ -1,4 +1,13 @@
-/* Service Worker для Web Push (CRM Birka Market) */
+/* Service Worker для Web Push (CRM Birka Market).
+   Навигацию не перехватываем: иначе старый воркер может оставить на телефоне пустую страницу. */
+
+self.addEventListener('install', () => {
+  self.skipWaiting()
+})
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(self.clients.claim())
+})
 
 self.addEventListener('push', (event) => {
   let payload = {

@@ -56,6 +56,7 @@ import brandVisitsRoutes from './routes/brand-visits';
 import salesReportRoutes from './routes/sales-reports';
 import massTaskTemplateRoutes from './routes/mass-task-templates';
 import weeklyPlanRoutes from './routes/weekly-plans';
+import customQuoteRoutes from './routes/custom-quotes';
 import { startLeadCallReminderCron } from './utils/lead-call-reminder-cron';
 
 app.use('/api/auth', authRoutes);
@@ -75,6 +76,7 @@ app.use('/api/brand-visits', brandVisitsRoutes);
 app.use('/api/sales-reports', salesReportRoutes);
 app.use('/api/mass-task-templates', massTaskTemplateRoutes);
 app.use('/api/weekly-plans', weeklyPlanRoutes);
+app.use('/api/custom-quotes', customQuoteRoutes);
 
 // Health check
 app.get('/health', (req, res) => {

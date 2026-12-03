@@ -5,7 +5,9 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Layout from '@/components/Layout'
 import api from '@/lib/api'
 import { auth, type User } from '@/lib/auth'
-import { Plus, Search, Package, Trash2, FileText, CheckCircle2, Clock3 } from 'lucide-react'
+import { useCoarsePointer } from '@/lib/use-coarse-pointer'
+import MobileStageSelect from '@/components/MobileStageSelect'
+import { Plus, Search, Package, Trash2, FileText, CheckCircle2, Clock3, Calculator } from 'lucide-react'
 import Link from 'next/link'
 import { useDebounce } from '@/hooks/useDebounce'
 
@@ -95,9 +97,33 @@ export default function OrdersPage() {
   } | null>(null)
   const [designChatUrlInput, setDesignChatUrlInput] = useState('')
   const [currentUser, setCurrentUser] = useState<User | null>(null)
+  const [newQuoteCount, setNewQuoteCount] = useState(0)
+  const coarsePointer = useCoarsePointer()
 
   useEffect(() => {
     void auth.getCurrentUser().then(setCurrentUser).catch(() => setCurrentUser(null))
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    const loadNewQuotes = async () => {
+      try {
+        const response = await api.get('/custom-quotes/new-count', {
+          headers: { 'X-Skip-Cache': '1' },
+        })
+        if (!cancelled) setNewQuoteCount(Number(response.data?.count) || 0)
+      } catch (error) {
+        console.error('Failed to load custom quote count:', error)
+      }
+    }
+    void loadNewQuotes()
+    const timer = window.setInterval(loadNewQuotes, 20000)
+    window.addEventListener('focus', loadNewQuotes)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+      window.removeEventListener('focus', loadNewQuotes)
+    }
   }, [])
 
   const loadOrders = useCallback(async () => {
@@ -162,17 +188,9 @@ export default function OrdersPage() {
     setDragOverStatus(null)
   }, [])
 
-  const handleDrop = async (e: React.DragEvent, newStatus: string) => {
-    e.preventDefault()
-    setDragOverStatus(null)
-    
-    if (!draggedOrder) return
-
-    const order = orders.find((o) => o.id === draggedOrder)
-    if (!order) {
-      setDraggedOrder(null)
-      return
-    }
+  const moveOrder = async (orderId: string, newStatus: string) => {
+    const order = orders.find((o) => o.id === orderId)
+    if (!order) return
 
     const targetStatus =
       newStatus === 'DESIGN_IN_DEVELOPMENT' || newStatus === 'DESIGN_ON_APPROVAL'
@@ -187,17 +205,12 @@ export default function OrdersPage() {
           (newStatus === 'DESIGN_ON_APPROVAL' && getDesignStage(order) !== 'ON_APPROVAL'))
       )
     ) {
-      setDraggedOrder(null)
       return
     }
 
-    // Оптимистичное обновление - сразу обновляем локальное состояние
     const previousStatus = order.status
-    setOrders((prevOrders) =>
-      prevOrders.map((o) =>
-        o.id === draggedOrder ? { ...o, status: targetStatus } : o
-      )
-    )
+    const previousStage = order.designStage
+    const previousRevision = order.designNeedsRevision
     const nextDesignStage =
       targetStatus === 'DESIGN_APPROVAL'
         ? newStatus === 'DESIGN_ON_APPROVAL'
@@ -208,29 +221,52 @@ export default function OrdersPage() {
       targetStatus === 'DESIGN_APPROVAL' && newStatus === 'DESIGN_ON_APPROVAL'
         ? false
         : order.designNeedsRevision
+
     setOrders((prevOrders) =>
       prevOrders.map((o) =>
-        o.id === draggedOrder ? { ...o, status: targetStatus, designStage: nextDesignStage, designNeedsRevision: nextDesignNeedsRevision } : o
+        o.id === orderId
+          ? {
+              ...o,
+              status: targetStatus,
+              designStage: nextDesignStage,
+              designNeedsRevision: nextDesignNeedsRevision,
+            }
+          : o
       )
     )
-    setDraggedOrder(null)
 
     try {
-      await api.put(`/orders/${draggedOrder}`, {
+      await api.put(`/orders/${orderId}`, {
         status: targetStatus,
-        ...(targetStatus === 'DESIGN_APPROVAL' ? { designStage: nextDesignStage, designNeedsRevision: nextDesignNeedsRevision } : {}),
+        ...(targetStatus === 'DESIGN_APPROVAL'
+          ? { designStage: nextDesignStage, designNeedsRevision: nextDesignNeedsRevision }
+          : {}),
       })
-      // Успешно обновлено - состояние уже обновлено оптимистично
     } catch (error) {
       console.error('Failed to update order status:', error)
-      // Откатываем изменения при ошибке
       setOrders((prevOrders) =>
         prevOrders.map((o) =>
-          o.id === draggedOrder ? { ...o, status: previousStatus } : o
+          o.id === orderId
+            ? {
+                ...o,
+                status: previousStatus,
+                designStage: previousStage,
+                designNeedsRevision: previousRevision,
+              }
+            : o
         )
       )
       alert('Ошибка при изменении статуса заказа')
     }
+  }
+
+  const handleDrop = async (e: React.DragEvent, newStatus: string) => {
+    e.preventDefault()
+    setDragOverStatus(null)
+    const orderId = draggedOrder
+    setDraggedOrder(null)
+    if (!orderId) return
+    await moveOrder(orderId, newStatus)
   }
 
   const getOrderIndicatorColor = (order: Order) => {
@@ -532,12 +568,24 @@ export default function OrdersPage() {
   return (
     <Layout>
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Заказы</h1>
             <p className="text-gray-600 dark:text-gray-300 mt-1">Управление производством и заказами</p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <Link
+              href="/orders/calculations"
+              className="relative inline-flex items-center gap-2 rounded-lg border border-primary-200 bg-white px-4 py-2 font-medium text-primary-700 transition-colors hover:bg-primary-50"
+            >
+              <Calculator className="h-5 w-5" />
+              <span>Индивидуальный просчет</span>
+              {newQuoteCount > 0 ? (
+                <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold leading-none text-white shadow">
+                  {newQuoteCount > 99 ? '99+' : newQuoteCount}
+                </span>
+              ) : null}
+            </Link>
             <Link
               href="/orders/new"
               className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
@@ -607,18 +655,18 @@ export default function OrdersPage() {
                     </span>
                   </div>
                 </div>
-                <div className="p-4 space-y-3 max-h-[650px] overflow-y-auto">
+                <div className="board-column-scroll max-h-[650px] space-y-3 overflow-y-auto p-4">
                   {statusOrders.filter(order => order).map((order) => {
                     const indicatorColors = getOrderIndicatorColor(order)
                     const chips = getOrderProgressChips(order)
                     return (
                     <div
                       key={order.id}
-                      draggable
+                      draggable={!coarsePointer}
                       onDragStart={(e) => handleDragStart(e, order.id)}
-                      className={`rounded-2xl border border-gray-200 p-3 shadow-sm hover:shadow-md transition-shadow border-l-4 ${indicatorColors.border} ${indicatorColors.bg} cursor-move relative ${
-                        draggedOrder === order.id ? 'opacity-50' : ''
-                      }`}
+                      className={`relative rounded-2xl border border-l-4 border-gray-200 p-3 shadow-sm transition-shadow hover:shadow-md ${indicatorColors.border} ${indicatorColors.bg} ${
+                        coarsePointer ? 'cursor-pointer' : 'cursor-move'
+                      } ${draggedOrder === order.id ? 'opacity-50' : ''}`}
                       onClick={() => router.push(`/orders/${order.id}`)}
                     >
                       <div className="flex items-start justify-between mb-2 gap-2">
@@ -678,6 +726,22 @@ export default function OrdersPage() {
                         )}
                       </div>
                       
+                      {coarsePointer ? (
+                        <MobileStageSelect
+                          value={
+                            order.status === 'DESIGN_APPROVAL'
+                              ? getDesignStage(order) === 'ON_APPROVAL'
+                                ? 'DESIGN_ON_APPROVAL'
+                                : 'DESIGN_IN_DEVELOPMENT'
+                              : order.status
+                          }
+                          options={columns.map((column) => ({ value: column.key, label: column.label }))}
+                          onChange={(status) => {
+                            void moveOrder(order.id, status)
+                          }}
+                        />
+                      ) : null}
+
                       {/* Кнопка "Взять в работу" для новых заказов */}
                       {order.status === 'NEW_ORDER' && !order.designTakenAt && (
                         <div className="mt-3 pt-3 border-t border-gray-200">
