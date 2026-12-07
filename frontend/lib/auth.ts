@@ -22,7 +22,10 @@ export const auth = {
   },
 
   getCurrentUser: async (): Promise<User> => {
-    const response = await api.get('/auth/me')
+    const response = await api.get('/auth/me', {
+      timeout: 12000,
+      headers: { 'X-No-Retry': '1', 'X-Skip-Cache': '1' },
+    })
     return response.data
   },
 

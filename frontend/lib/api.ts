@@ -84,9 +84,17 @@ api.interceptors.response.use(
     const axiosError = error as AxiosError & { config?: AxiosRequestConfig & { __retry?: boolean } }
     const config = axiosError.config
 
+    const skipRetry = Boolean(
+      config?.headers &&
+        (config.headers['X-No-Retry'] ||
+          (typeof (config.headers as { get?: (name: string) => unknown }).get === 'function' &&
+            (config.headers as { get: (name: string) => unknown }).get('X-No-Retry')))
+    )
+
     // Одна повторная попытка для GET при обрыве на мобильной сети
     if (
       config &&
+      !skipRetry &&
       !config.__retry &&
       (config.method === 'get' || !config.method) &&
       RETRYABLE_CODES.has(axiosError.code ?? '')
