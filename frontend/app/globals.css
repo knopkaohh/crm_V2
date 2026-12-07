@@ -159,6 +159,9 @@
 .dark .border-red-200,
 .dark .border-red-300 { border-color: #7a3d3d; }
 .dark .border-l-red-500 { border-left-color: #c45c5c; }
+.dark .border-r-red-500 { border-right-color: #ef4444 !important; }
+.dark .border-r-yellow-400 { border-right-color: #facc15 !important; }
+.dark .border-r-green-600 { border-right-color: #16a34a !important; }
 
 .dark .bg-yellow-50,
 .dark .bg-amber-50,
