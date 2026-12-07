@@ -542,6 +542,7 @@ export default function NewOrderPage() {
                 <div className="relative">
                   <input
                     type="text"
+                    placeholder="Впишите ФИО клиента"
                     value={formData.clientName}
                     onChange={(e) => {
                       setFormData({ ...formData, clientName: e.target.value })

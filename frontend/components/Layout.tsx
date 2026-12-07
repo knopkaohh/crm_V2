@@ -219,7 +219,12 @@ export default function Layout({ children }: LayoutProps) {
     menuItems.push({ href: '/admin', label: 'Админ-панель', icon: Settings })
   }
 
-  const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/')
+  const isActive = (href: string) => {
+    if (href === '/orders') {
+      return pathname === '/orders' || (pathname.startsWith('/orders/') && !pathname.startsWith('/orders/accounting'))
+    }
+    return pathname === href || pathname.startsWith(`${href}/`)
+  }
 
   return (
     <div className="app-shell flex min-h-0 bg-gray-50">

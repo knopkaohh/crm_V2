@@ -744,7 +744,7 @@ export default function ProjectSalesPage() {
                   void onDropProjectColumn(e, col.id)
                 }}
               >
-                <div className="relative border-b border-gray-200 bg-gradient-to-r from-primary-600/10 via-primary-500/10 to-transparent px-4 py-3">
+                <div className="relative border-b border-gray-200 bg-gradient-to-r from-primary-600/10 via-primary-500/10 to-transparent px-4 py-3 dark:!border-[#333333] dark:bg-none">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="font-semibold text-gray-900 text-sm leading-tight">{col.label}</h3>
                     <span className="text-xs text-gray-700 bg-white/80 border border-gray-200 px-2 py-1 rounded-lg shrink-0">
@@ -925,7 +925,7 @@ export default function ProjectSalesPage() {
                       void onDropBrandVisitColumn(e, col.id)
                     }}
                   >
-                    <div className="relative border-b border-gray-200 bg-gradient-to-r from-primary-600/10 via-primary-500/10 to-transparent px-4 py-3">
+                    <div className="relative border-b border-gray-200 bg-gradient-to-r from-primary-600/10 via-primary-500/10 to-transparent px-4 py-3 dark:!border-[#333333] dark:bg-none">
                       <div className="flex items-center justify-between gap-2">
                         <h3 className="font-semibold text-gray-900 text-sm leading-tight">{col.label}</h3>
                         <span className="text-xs text-gray-700 bg-white/80 border border-gray-200 px-2 py-1 rounded-lg shrink-0">

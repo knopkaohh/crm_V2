@@ -417,7 +417,7 @@ export default function SalesReportPage() {
                 {summary.byChannel.map((ch) => (
                   <div
                     key={ch.channel}
-                    className="rounded-lg border border-gray-100 bg-gray-50/90 px-2.5 py-2 min-w-0"
+                    className="rounded-lg border border-gray-100 bg-gray-50/90 px-2.5 py-2 min-w-0 dark:!border-[#333333] dark:!bg-[#292929]"
                   >
                     <p className="text-xs font-medium text-gray-600 leading-tight truncate" title={ch.label}>
                       {ch.label}
