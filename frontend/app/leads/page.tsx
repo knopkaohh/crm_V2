@@ -1292,10 +1292,10 @@ export default function LeadsPage() {
     const cardClass =
       cardVariant === 'compact'
         ? `group relative block overflow-hidden rounded-xl border px-4 py-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
-            isOverdue ? 'border-red-200 bg-red-50/70 hover:border-red-300' : 'border-gray-200 bg-white hover:border-primary-200'
+            isOverdue ? 'border-red-200 bg-red-50/70 hover:border-red-300 dark:border-l-4 dark:border-[#333333] dark:border-l-red-500 dark:bg-[#202124]' : 'border-gray-200 bg-white hover:border-primary-200 dark:border-l-4 dark:border-[#333333] dark:border-l-emerald-500 dark:bg-[#202124]'
           }`
         : `group relative block overflow-hidden rounded-2xl border px-5 py-6 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg ${
-            isOverdue ? 'border-red-200 bg-red-50/70 hover:border-red-300' : 'border-gray-200 bg-white hover:border-primary-200'
+            isOverdue ? 'border-red-200 bg-red-50/70 hover:border-red-300 dark:border-l-4 dark:border-[#333333] dark:border-l-red-500 dark:bg-[#202124]' : 'border-gray-200 bg-white hover:border-primary-200 dark:border-l-4 dark:border-[#333333] dark:border-l-emerald-500 dark:bg-[#202124]'
           }`
     const accentBarClass =
       cardVariant === 'compact'
@@ -1360,7 +1360,7 @@ export default function LeadsPage() {
           }
         }}
       >
-        <div aria-hidden className={accentBarClass} />
+        <div aria-hidden className={`${accentBarClass} dark:hidden`} />
         <div aria-hidden className={haloClass} />
         {showDeleteButton ? (
           <button

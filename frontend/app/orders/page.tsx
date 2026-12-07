@@ -609,7 +609,7 @@ export default function OrdersPage() {
             <p className="text-gray-600 dark:text-gray-300 mt-1">
               {samplesMode ? 'Производство образцов' : 'Управление производством и заказами'}
             </p>
-            <div className="mt-3 inline-flex rounded-xl border border-gray-200 bg-gray-50 p-1">
+            <div className="mt-3 inline-flex rounded-xl border border-gray-200 bg-gray-50 p-1 dark:border-[#333333] dark:bg-[#292929]">
               <button
                 type="button"
                 onClick={() => {
@@ -619,7 +619,7 @@ export default function OrdersPage() {
                   router.replace(`/orders${query ? `?${query}` : ''}`, { scroll: false })
                 }}
                 className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${
-                  samplesMode ? 'text-gray-600 hover:text-gray-900' : 'bg-white text-gray-900 shadow-sm'
+                  samplesMode ? 'text-gray-600 hover:text-gray-900 dark:text-[#d4d4d4]' : 'bg-white text-gray-900 shadow-sm dark:!bg-[#EDC147] dark:!text-[#171717]'
                 }`}
               >
                 Заказы
@@ -632,7 +632,7 @@ export default function OrdersPage() {
                   router.replace(`/orders?${nextParams.toString()}`, { scroll: false })
                 }}
                 className={`relative rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${
-                  samplesMode ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'
+                  samplesMode ? 'bg-white text-gray-900 shadow-sm dark:!bg-[#EDC147] dark:!text-[#171717]' : 'text-gray-600 hover:text-gray-900 dark:text-[#d4d4d4]'
                 }`}
               >
                 Образцы
@@ -647,7 +647,7 @@ export default function OrdersPage() {
           <div className="flex flex-wrap items-center justify-end gap-3">
             <Link
               href="/orders/calculations"
-              className="relative inline-flex items-center gap-2 rounded-lg border border-primary-200 bg-white px-4 py-2 font-medium text-primary-700 transition-colors hover:bg-primary-50"
+              className="relative inline-flex items-center gap-2 rounded-lg border border-primary-200 bg-white px-4 py-2 font-medium text-primary-700 transition-colors hover:bg-primary-50 dark:!border-[#333333] dark:!bg-[#202124] dark:!text-[#f3f4f6] dark:hover:!bg-[#292929]"
             >
               <Calculator className="h-5 w-5" />
               <span>Индивидуальный просчет</span>
@@ -668,7 +668,7 @@ export default function OrdersPage() {
         </div>
 
         {/* Filters */}
-        <div className="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-xl shadow-primary-900/5 p-4">
+        <div className="overflow-hidden rounded-3xl border border-gray-200 bg-white p-4 shadow-xl shadow-primary-900/5 dark:border-transparent dark:bg-transparent dark:shadow-none dark:px-0">
           <div className="flex flex-col md:flex-row gap-4">
             <div className="flex-1 relative">
               <Search className="absolute left-3 top-3 h-5 w-5 text-gray-400" />
@@ -709,16 +709,16 @@ export default function OrdersPage() {
             return (
               <div
                 key={status}
-                className={`overflow-hidden rounded-3xl border transition-colors shadow-xl shadow-primary-900/5 ${
+                className={`overflow-hidden rounded-3xl border shadow-xl shadow-primary-900/5 transition-colors dark:rounded-none dark:shadow-none ${
                   dragOverStatus === status
                     ? 'border-primary-500 bg-primary-50'
-                    : 'border-gray-200 bg-white'
+                    : 'border-gray-200 bg-white dark:border-transparent dark:bg-transparent'
                 }`}
                 onDragOver={(e) => handleDragOver(e, status)}
                 onDragLeave={handleDragLeave}
                 onDrop={(e) => handleDrop(e, status)}
               >
-                <div className="relative border-b border-gray-200 bg-gradient-to-r from-primary-600/10 via-primary-500/10 to-transparent px-4 py-3">
+                <div className="relative border-b border-gray-200 bg-gradient-to-r from-primary-600/10 via-primary-500/10 to-transparent px-4 py-3 dark:border-transparent dark:bg-none dark:px-1">
                   <div className="flex items-center justify-between">
                     <h3 className="font-semibold text-gray-900 text-sm">{label}</h3>
                     <span className="text-xs text-gray-700 bg-white/80 border border-gray-200 px-2 py-1 rounded-lg">

@@ -432,7 +432,7 @@ export default function DashboardPage() {
           : percent >= 25
             ? 'bg-amber-100 text-amber-800'
             : 'bg-rose-100 text-rose-700'
-    return `${light} dark:!border dark:!border-[#6b5a22] dark:!bg-[#3a3216] dark:!text-[#e2bc45]`
+    return `${light} dark:!border dark:!border-[#6b5a22] dark:!bg-[#292929] dark:!text-[#EDC147]`
   }
 
   return (
@@ -448,7 +448,7 @@ export default function DashboardPage() {
                   : 'Ключевые показатели по продажам и эффективности команды'}
               </p>
             </div>
-            <label className="flex w-fit items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-700 shadow-sm dark:border-[#2a3140] dark:bg-[#12161d] dark:text-[#c5cad3] dark:shadow-none">
+            <label className="flex w-fit items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-700 shadow-sm dark:border-[#333333] dark:bg-[#292929] dark:text-[#d4d4d4] dark:shadow-none">
               <CalendarRange className="h-4 w-4" />
               <input
                 type="month"
@@ -461,21 +461,21 @@ export default function DashboardPage() {
           <div
             className={`mt-6 grid grid-cols-1 gap-3 ${isCurrentMonth ? 'md:grid-cols-3' : 'md:grid-cols-1'}`}
           >
-            <div className="relative rounded-xl border border-primary-200 bg-white px-4 py-3 shadow-sm dark:border-[#c9a227] dark:bg-gradient-to-br dark:from-[#1c1a10] dark:to-[#12140e] dark:shadow-none">
-              <p className="text-xs font-semibold uppercase tracking-wide text-primary-700 dark:text-[#e2bc45]">{isCurrentMonth ? 'Текущий месяц' : periodLabel}</p>
+            <div className="relative rounded-xl border border-primary-200 bg-white px-4 py-3 shadow-sm dark:border-[#EDC147] dark:bg-[#202124] dark:shadow-none">
+              <p className="text-xs font-semibold uppercase tracking-wide text-primary-700 dark:text-[#EDC147]">{isCurrentMonth ? 'Текущий месяц' : periodLabel}</p>
               <p className="mt-1 text-sm text-gray-600">Общая выручка</p>
               <p className="mt-2 text-2xl font-bold text-gray-900">{formatMoney(monthlyRevenue)}</p>
-              <LineChart className="absolute right-4 top-1/2 hidden h-7 w-7 -translate-y-1/2 text-primary-600 dark:text-[#e2bc45] md:block" />
+              <LineChart className="absolute right-4 top-1/2 hidden h-7 w-7 -translate-y-1/2 text-primary-600 dark:text-[#EDC147] md:block" />
             </div>
             {isCurrentMonth && (
               <>
-                <div className="relative rounded-xl border border-emerald-200 bg-emerald-50/50 px-4 py-3 shadow-sm dark:border-[#1f8a5b] dark:bg-gradient-to-br dark:from-[#123028] dark:to-[#0d1c16] dark:shadow-none">
+                <div className="relative rounded-xl border border-emerald-200 bg-emerald-50/50 px-4 py-3 shadow-sm dark:border-[#2f9a6a] dark:bg-[#202124] dark:shadow-none">
                   <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-[#6dcea0]">Сегодня</p>
                   <p className="mt-1 text-sm text-gray-600">Выручка за день</p>
                   <p className="mt-2 text-2xl font-bold text-gray-900">{formatMoney(todayRevenue)}</p>
                   <TrendingUp className="absolute right-4 top-1/2 hidden h-7 w-7 -translate-y-1/2 text-emerald-600 dark:text-[#6dcea0] md:block" />
                 </div>
-                <div className="relative rounded-xl border border-blue-200 bg-blue-50/50 px-4 py-3 shadow-sm dark:border-[#2f5f8a] dark:bg-gradient-to-br dark:from-[#15283c] dark:to-[#101820] dark:shadow-none">
+                <div className="relative rounded-xl border border-blue-200 bg-blue-50/50 px-4 py-3 shadow-sm dark:border-[#3b7eb8] dark:bg-[#202124] dark:shadow-none">
                   <p className="text-xs font-semibold uppercase tracking-wide text-blue-700 dark:text-[#8eb4d6]">Сегодня</p>
                   <p className="mt-1 text-sm text-gray-600">Количество заказов</p>
                   <p className="mt-2 text-2xl font-bold text-gray-900">{todayOrdersCount}</p>
@@ -487,8 +487,8 @@ export default function DashboardPage() {
         </div>
 
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-          <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-[#2a3140] dark:bg-[#12161d]">
-            <div className="border-b border-gray-200 bg-primary-50/70 px-4 py-3 dark:border-[#2a3140] dark:bg-transparent">
+          <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-[#333333] dark:bg-[#202124]">
+            <div className="border-b border-gray-200 bg-primary-50/70 px-4 py-3 dark:border-[#333333] dark:bg-transparent">
               <h2 className="text-sm font-semibold tracking-wide text-gray-800">Выручка с продаж</h2>
             </div>
             <table className="w-full text-sm">
@@ -510,8 +510,8 @@ export default function DashboardPage() {
             </table>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-[#2a3140] dark:bg-[#12161d]">
-            <div className="border-b border-gray-200 bg-primary-50/70 px-4 py-3 dark:border-[#2a3140] dark:bg-transparent">
+          <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-[#333333] dark:bg-[#202124]">
+            <div className="border-b border-gray-200 bg-primary-50/70 px-4 py-3 dark:border-[#333333] dark:bg-transparent">
               <h2 className="text-sm font-semibold tracking-wide text-gray-800">Выручка с бирок</h2>
             </div>
             <table className="w-full text-sm">
@@ -533,8 +533,8 @@ export default function DashboardPage() {
             </table>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-[#2a3140] dark:bg-[#12161d]">
-            <div className="border-b border-gray-200 bg-primary-50/70 px-4 py-3 dark:border-[#2a3140] dark:bg-transparent">
+          <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-[#333333] dark:bg-[#202124]">
+            <div className="border-b border-gray-200 bg-primary-50/70 px-4 py-3 dark:border-[#333333] dark:bg-transparent">
               <h2 className="text-sm font-semibold tracking-wide text-gray-800">Выручка с пакетов</h2>
             </div>
             <table className="w-full text-sm">
@@ -557,19 +557,19 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-[#2a3140] dark:bg-[#12161d]">
+        <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-[#333333] dark:bg-[#202124]">
           <div className="grid grid-cols-12">
-            <div className="col-span-7 border-b border-r border-gray-200 bg-primary-50/70 px-4 py-3 dark:border-[#2a3140] dark:bg-transparent">
+            <div className="col-span-7 border-b border-r border-gray-200 bg-primary-50/70 px-4 py-3 dark:border-[#333333] dark:bg-transparent">
               <h2 className="text-sm font-semibold tracking-wide text-gray-800">
                 План продаж на {selectedPeriod}
               </h2>
             </div>
-            <div className="col-span-5 flex items-center justify-between gap-2 border-b border-gray-200 bg-primary-100/70 px-4 py-3 dark:border-[#2a3140] dark:bg-transparent">
+            <div className="col-span-5 flex items-center justify-between gap-2 border-b border-gray-200 bg-primary-100/70 px-4 py-3 dark:border-[#333333] dark:bg-transparent">
               <h2 className="text-sm font-semibold tracking-wide text-gray-800">Выполнение</h2>
               {!isIsolated && (
                 <button
                   onClick={openPlanModal}
-                  className="rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-primary-700 dark:!bg-[#e2bc45] dark:!text-[#1c1608]"
+                  className="rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-primary-700 dark:!bg-[#EDC147] dark:!text-[#171717]"
                 >
                   Назначить план
                 </button>
@@ -611,7 +611,7 @@ export default function DashboardPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {extraStats.map((item) => (
-            <div key={item.title} className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm dark:border-[#2a3140] dark:bg-[#12161d] dark:shadow-none">
+            <div key={item.title} className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm dark:border-[#333333] dark:bg-[#202124] dark:shadow-none">
               <p className="text-xs text-gray-500 min-h-[2.5rem]">{item.title}</p>
               <p className="mt-2 text-xl font-semibold text-gray-900">{item.value}</p>
             </div>

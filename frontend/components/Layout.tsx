@@ -225,18 +225,18 @@ export default function Layout({ children }: LayoutProps) {
     <div className="app-shell flex min-h-0 bg-gray-50">
       {/* Sidebar */}
       <aside
-        className={`fixed left-0 top-0 z-50 h-dvh w-64 transform border-r border-transparent bg-white shadow-lg dark:border-[#1c222c] dark:bg-[#0c0f14] dark:shadow-none md:static md:h-auto md:max-h-none ${
+        className={`fixed left-0 top-0 z-50 h-dvh w-64 transform border-r border-transparent bg-white shadow-lg dark:!border-[#333333] dark:!bg-[#171717] dark:shadow-none md:static md:h-auto md:max-h-none ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         } transition-transform duration-300 ease-in-out`}
       >
         <div className="flex h-full flex-col pb-[env(safe-area-inset-bottom)]">
           {/* Logo */}
-          <div className="relative flex items-center justify-center border-b border-gray-200 dark:justify-start dark:border-[#1c222c] dark:px-5" style={{ height: '60px' }}>
+          <div className="relative flex items-center justify-center border-b border-gray-200 dark:justify-start dark:border-[#333333] dark:px-5" style={{ height: '60px' }}>
             <Link 
               href="/dashboard" 
               className="hover:opacity-80 transition-opacity whitespace-nowrap"
             >
-              <span className="text-lg font-bold tracking-tight text-gray-700 dark:text-[#e2bc45] md:text-xl">
+              <span className="text-lg font-bold tracking-tight text-gray-700 dark:!text-[#EDC147] md:text-xl">
                 BIRKA MARKET
               </span>
             </Link>
@@ -259,8 +259,8 @@ export default function Layout({ children }: LayoutProps) {
                       href={item.href}
                       className={`flex items-center gap-3 rounded-lg px-4 py-3 transition-colors ${
                         isActive(item.href)
-                          ? 'bg-primary-50 font-medium text-primary-600 dark:bg-[#3a3216] dark:text-[#e2bc45]'
-                          : 'text-gray-700 hover:bg-gray-100 dark:text-[#c5cad3] dark:hover:bg-[#1c2330]'
+                          ? 'bg-primary-50 font-medium text-primary-600 dark:!bg-[#EDC147] dark:!text-[#171717]'
+                          : 'text-gray-700 hover:bg-gray-100 dark:text-[#d4d4d4] dark:hover:bg-[#292929]'
                       }`}
                       onClick={() => setSidebarOpen(false)}
                     >
@@ -274,10 +274,10 @@ export default function Layout({ children }: LayoutProps) {
           </nav>
 
           {/* User info */}
-          <div className="border-t p-4 dark:border-[#1c222c]">
+          <div className="border-t p-4 dark:border-[#333333]">
             <div className="flex items-center gap-3 mb-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-100 dark:bg-[#e2bc45]">
-                <span className="font-semibold text-primary-600 dark:text-[#1c1608]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-100 dark:!bg-[#EDC147]">
+                <span className="font-semibold text-primary-600 dark:!text-[#171717]">
                   {user.firstName[0]}{user.lastName[0]}
                 </span>
               </div>
@@ -302,7 +302,7 @@ export default function Layout({ children }: LayoutProps) {
       {/* Main content */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {/* Top bar */}
-        <header className="shrink-0 border-b border-gray-200 bg-white pt-[env(safe-area-inset-top)] shadow-sm dark:border-[#1c222c] dark:bg-[#0c0f14] dark:shadow-none">
+        <header className="shrink-0 border-b border-gray-200 bg-white pt-[env(safe-area-inset-top)] shadow-sm dark:!border-[#333333] dark:!bg-[#171717] dark:shadow-none">
           <div className="flex items-center justify-between px-4 py-3">
             <button
               onClick={() => setSidebarOpen(true)}
@@ -316,7 +316,7 @@ export default function Layout({ children }: LayoutProps) {
               <button
                 type="button"
                 onClick={toggleTheme}
-                className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 dark:text-[#e2bc45] dark:hover:bg-[#1c2330]"
+                className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 dark:!text-[#EDC147] dark:hover:bg-[#292929]"
                 title={darkTheme ? 'Светлая тема' : 'Тёмная тема'}
                 aria-label={darkTheme ? 'Включить светлую тему' : 'Включить тёмную тему'}
               >

@@ -652,14 +652,14 @@ export default function OrderAccountingPage() {
                 {ledger === 'samples' ? 'Учёт образцов' : 'Учёт заказов'}
               </h1>
             </div>
-            <div className="mt-3 ml-10 inline-flex rounded-xl border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 p-1">
+            <div className="mt-3 ml-10 inline-flex rounded-xl border border-gray-200 bg-gray-50 p-1 dark:border-[#333333] dark:bg-[#292929]">
               <button
                 type="button"
                 onClick={() => setLedger('orders')}
                 className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${
                   ledger === 'orders'
-                    ? 'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 shadow-sm'
-                    : 'text-gray-600 dark:text-gray-300'
+                    ? 'bg-white text-gray-900 shadow-sm dark:!bg-[#EDC147] dark:!text-[#171717]'
+                    : 'text-gray-600 dark:text-[#d4d4d4]'
                 }`}
               >
                 Заказы
@@ -669,8 +669,8 @@ export default function OrderAccountingPage() {
                 onClick={() => setLedger('samples')}
                 className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${
                   ledger === 'samples'
-                    ? 'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 shadow-sm'
-                    : 'text-gray-600 dark:text-gray-300'
+                    ? 'bg-white text-gray-900 shadow-sm dark:!bg-[#EDC147] dark:!text-[#171717]'
+                    : 'text-gray-600 dark:text-[#d4d4d4]'
                 }`}
               >
                 Образцы
