@@ -17,7 +17,7 @@ export default function Home() {
   }, [router])
 
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center">
+    <div className="flex min-h-screen min-h-[100svh] items-center justify-center">
       <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
     </div>
   )

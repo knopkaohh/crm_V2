@@ -227,11 +227,11 @@ export default function Layout({ children }: LayoutProps) {
   }
 
   return (
-    <div className="app-shell flex min-h-0 bg-gray-50">
+    <div className={`app-shell flex min-h-0 bg-gray-50 ${sidebarOpen ? 'app-nav-open' : ''}`}>
       {/* Sidebar */}
       <aside
-        className={`fixed left-0 top-0 z-50 h-dvh w-64 transform border-r border-transparent bg-white shadow-lg dark:!border-[#333333] dark:!bg-[#171717] dark:shadow-none md:static md:h-auto md:max-h-none ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+        className={`fixed left-0 top-0 z-50 h-[100svh] w-64 transform border-r border-transparent bg-white shadow-lg dark:!border-[#333333] dark:!bg-[#171717] dark:shadow-none md:static md:h-auto md:max-h-none ${
+          sidebarOpen ? 'translate-x-0' : 'pointer-events-none -translate-x-full md:pointer-events-auto md:translate-x-0'
         } transition-transform duration-300 ease-in-out`}
       >
         <div className="flex h-full flex-col pb-[env(safe-area-inset-bottom)]">
@@ -305,9 +305,9 @@ export default function Layout({ children }: LayoutProps) {
       </aside>
 
       {/* Main content */}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="app-main flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {/* Top bar */}
-        <header className="shrink-0 border-b border-gray-200 bg-white pt-[env(safe-area-inset-top)] shadow-sm dark:!border-[#333333] dark:!bg-[#171717] dark:shadow-none">
+        <header className="app-header shrink-0 border-b border-gray-200 bg-white pt-[env(safe-area-inset-top)] shadow-sm dark:!border-[#333333] dark:!bg-[#171717] dark:shadow-none">
           <div className="flex items-center justify-between px-4 py-3">
             <button
               onClick={() => setSidebarOpen(true)}

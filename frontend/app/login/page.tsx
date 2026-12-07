@@ -30,7 +30,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center overflow-y-auto bg-gradient-to-br from-blue-50 to-indigo-100 px-4 py-8">
+    <div className="flex min-h-screen min-h-[100svh] items-start justify-center overflow-y-auto bg-gradient-to-br from-blue-50 to-indigo-100 px-4 py-8 sm:items-center">
       <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl sm:p-8">
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-gray-800 mb-2">CRM Birka Market</h1>

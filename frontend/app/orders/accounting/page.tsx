@@ -643,7 +643,7 @@ export default function OrderAccountingPage() {
 
   return (
     <Layout>
-      <div className="flex min-h-0 max-h-[calc(100dvh-8rem)] flex-col space-y-6">
+      <div className="flex min-h-0 flex-col space-y-6 md:max-h-[calc(100dvh-8rem)]">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 flex-shrink-0">
           <div>
             <div className="flex items-center gap-2">

@@ -302,12 +302,57 @@ body {
   color: var(--color-text);
 }
 
-/* Safari на iPhone считает 100vh вместе с адресной строкой, из-за этого оболочка выше экрана. */
+/* На компьютере оболочка ровно в экран, прокручивается только середина. */
 .app-shell {
   height: 100vh;
   height: 100dvh;
   max-height: 100vh;
   max-height: 100dvh;
+}
+
+/*
+  На iPhone 100vh и даже 100dvh часто выше видимой области.
+  Внутренняя прокрутка при этом не едет, и CRM выглядит пустой.
+  На узком экране листается сама страница.
+*/
+@media (max-width: 767px) {
+  html,
+  body {
+    height: auto;
+    min-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .app-shell {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100svh;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .app-shell.app-nav-open {
+    height: 100vh;
+    height: 100svh;
+    max-height: 100vh;
+    max-height: 100svh;
+    overflow: hidden;
+  }
+
+  .app-main,
+  .app-scroll {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    flex: none;
+  }
+
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
 }
 
 .app-scroll {
