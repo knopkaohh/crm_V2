@@ -542,7 +542,6 @@ export default function NewOrderPage() {
                 <div className="relative">
                   <input
                     type="text"
-                    placeholder="Наталья Ермакова"
                     value={formData.clientName}
                     onChange={(e) => {
                       setFormData({ ...formData, clientName: e.target.value })
@@ -616,12 +615,9 @@ export default function NewOrderPage() {
                     type="text"
                     value={formData.orderNumber}
                     onChange={(e) => setFormData({ ...formData, orderNumber: e.target.value })}
-                    placeholder={isSample ? 'PG-1111' : 'AF-0333 (необязательно)'}
+                    placeholder={isSample ? '' : 'AF-0333 (необязательно)'}
                     className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all"
                   />
-                  {isSample ? (
-                    <p className="mt-1.5 text-xs text-gray-500">После оформления к номеру добавится -O. PG-1111 станет PG-1111-O.</p>
-                  ) : null}
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
@@ -769,7 +765,6 @@ export default function NewOrderPage() {
                             onChange={(e) => updatePosition(idx, 'size', e.target.value)}
                             className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all"
                           />
-                          <p className="mt-1 text-[11px] text-gray-400">Только русские буквы и цифры</p>
                         </div>
                       )}
                     </div>
