@@ -60,6 +60,7 @@ interface Client {
   id: string
   name: string
   company: string | null
+  organization?: string | null
   email: string | null
   phone: string
   whatsapp: string | null
@@ -268,6 +269,7 @@ export default function ClientDetailPage() {
     params.set('clientName', client.name)
     if (client.phone) params.set('clientPhone', client.phone)
     if (client.company) params.set('clientBrand', client.company)
+    if (client.organization) params.set('clientOrganization', client.organization)
     params.set('source', 'Постоянные клиенты')
     router.push(`/orders/new?${params.toString()}`)
   }

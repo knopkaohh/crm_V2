@@ -63,7 +63,10 @@ interface Order {
   id: string
   orderNumber: string
   status: string
-  client: { id: string; name: string; phone?: string; company?: string | null; contactMethod?: string | null; telegram?: string | null }
+  kind?: 'ORDER' | 'SAMPLE' | null
+  brand?: string | null
+  organization?: string | null
+  client: { id: string; name: string; phone?: string; company?: string | null; organization?: string | null; contactMethod?: string | null; telegram?: string | null }
   manager?: { id: string; firstName: string; lastName: string }
   creator?: { id: string; firstName: string; lastName: string }
   designTakenByUser?: { id: string; firstName: string; lastName: string } | null
@@ -161,6 +164,7 @@ export default function OrderDetailPage() {
     clientName: '',
     clientPhone: '',
     clientCompany: '',
+    clientOrganization: '',
     source: '',
     deadline: '',
     description: '',
@@ -205,7 +209,8 @@ export default function OrderDetailPage() {
         orderNumber: res.data.orderNumber || '',
         clientName: res.data.client.name,
         clientPhone: res.data.client.phone || '',
-        clientCompany: res.data.client.company || '',
+        clientCompany: res.data.brand || res.data.client.company || '',
+        clientOrganization: res.data.organization || res.data.client.organization || '',
         source: res.data.source || '',
         deadline: res.data.deadline ? new Date(res.data.deadline).toISOString().slice(0, 16) : '',
         description: res.data.description || '',
@@ -484,12 +489,15 @@ export default function OrderDetailPage() {
       await api.put(`/clients/${order.client.id}`, {
         name: editForm.clientName,
         phone: editForm.clientPhone,
-        company: editForm.clientCompany || null,
+        organization: editForm.clientOrganization || null,
       })
       
-      // Обновляем данные заказа
+      // Бренд и организация этого заказа не меняют карточку клиента:
+      // у одного клиента следующие заказы могут идти под другим брендом.
       await api.put(`/orders/${order.id}`, {
         orderNumber: editForm.orderNumber.trim(),
+        brand: editForm.clientCompany || null,
+        organization: editForm.clientOrganization || null,
         source: editForm.source,
         deadline: editForm.deadline ? new Date(editForm.deadline).toISOString() : null,
         description: editForm.description || null,
@@ -571,7 +579,8 @@ export default function OrderDetailPage() {
       orderNumber: order.orderNumber || '',
       clientName: order.client.name,
       clientPhone: order.client.phone || '',
-      clientCompany: order.client.company || '',
+      clientCompany: order.brand || order.client.company || '',
+      clientOrganization: order.organization || order.client.organization || '',
       source: order.source || '',
       deadline: order.deadline ? new Date(order.deadline).toISOString().slice(0, 16) : '',
       description: order.description || '',
@@ -765,7 +774,7 @@ export default function OrderDetailPage() {
                       type="text"
                       value={editForm.clientName}
                       onChange={(e) => setEditForm({ ...editForm, clientName: e.target.value })}
-                      placeholder="Имя клиента"
+                      placeholder="Имя и фамилия"
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                     />
                     <input
@@ -773,6 +782,13 @@ export default function OrderDetailPage() {
                       value={editForm.clientPhone}
                       onChange={(e) => setEditForm({ ...editForm, clientPhone: e.target.value })}
                       placeholder="Телефон"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                    />
+                    <input
+                      type="text"
+                      value={editForm.clientOrganization}
+                      onChange={(e) => setEditForm({ ...editForm, clientOrganization: e.target.value })}
+                      placeholder="Организация (необязательно)"
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                     />
                     <input
@@ -1167,10 +1183,16 @@ export default function OrderDetailPage() {
                 </p>
               </div>
             )}
-            {order.client.company && (
+            {(order.organization || order.client.organization) && (
+              <div>
+                <p className="text-sm text-gray-500">Организация</p>
+                <p className="text-gray-900 font-medium">{order.organization || order.client.organization}</p>
+              </div>
+            )}
+            {(order.brand || order.client.company) && (
               <div>
                 <p className="text-sm text-gray-500">Бренд</p>
-                <p className="text-gray-900 font-medium">{order.client.company}</p>
+                <p className="text-gray-900 font-medium">{order.brand || order.client.company}</p>
               </div>
             )}
             {order.client.phone && (

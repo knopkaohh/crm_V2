@@ -10,6 +10,7 @@ import MobileStageSelect from '@/components/MobileStageSelect'
 import { Plus, Search, Package, Trash2, FileText, CheckCircle2, Clock3, Calculator } from 'lucide-react'
 import Link from 'next/link'
 import { useDebounce } from '@/hooks/useDebounce'
+import { orderBrand } from '@/lib/order-brand'
 
 function designChatBadgeLabel(type?: string | null) {
   if (type === 'MAX') return 'MAX'
@@ -21,6 +22,9 @@ interface Order {
   id: string
   orderNumber: string
   status: string
+  kind?: 'ORDER' | 'SAMPLE'
+  brand?: string | null
+  organization?: string | null
   client: {
     id: string
     name: string
@@ -83,6 +87,7 @@ const statusColors: Record<string, string> = {
 export default function OrdersPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const samplesMode = searchParams.get('kind') === 'sample'
   const initialStatusFilter = searchParams.get('status') ?? ''
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
@@ -134,7 +139,8 @@ export default function OrdersPage() {
         limit: 200,
       }
       if (statusFilter) params.status = statusFilter
-      if (debouncedSearch) params.search = debouncedSearch // Используем debounced search
+      if (debouncedSearch) params.search = debouncedSearch
+      params.kind = samplesMode ? 'SAMPLE' : 'ORDER'
 
       const response = await api.get('/orders', { params })
       
@@ -155,13 +161,13 @@ export default function OrdersPage() {
     } finally {
       setLoading(false)
     }
-  }, [statusFilter, debouncedSearch])
+  }, [statusFilter, debouncedSearch, samplesMode])
 
   // Загружаем заказы при изменении фильтра или поиска (с debounce)
   useEffect(() => {
     loadOrders()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statusFilter, debouncedSearch])
+  }, [statusFilter, debouncedSearch, samplesMode])
 
   useEffect(() => {
     const statusParam = searchParams.get('status') ?? ''
@@ -570,8 +576,41 @@ export default function OrdersPage() {
       <div className="space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Заказы</h1>
-            <p className="text-gray-600 dark:text-gray-300 mt-1">Управление производством и заказами</p>
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
+              {samplesMode ? 'Образцы' : 'Заказы'}
+            </h1>
+            <p className="text-gray-600 dark:text-gray-300 mt-1">
+              {samplesMode ? 'Производство образцов' : 'Управление производством и заказами'}
+            </p>
+            <div className="mt-3 inline-flex rounded-xl border border-gray-200 bg-gray-50 p-1">
+              <button
+                type="button"
+                onClick={() => {
+                  const nextParams = new URLSearchParams(searchParams.toString())
+                  nextParams.delete('kind')
+                  const query = nextParams.toString()
+                  router.replace(`/orders${query ? `?${query}` : ''}`, { scroll: false })
+                }}
+                className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${
+                  samplesMode ? 'text-gray-600 hover:text-gray-900' : 'bg-white text-gray-900 shadow-sm'
+                }`}
+              >
+                Заказы
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const nextParams = new URLSearchParams(searchParams.toString())
+                  nextParams.set('kind', 'sample')
+                  router.replace(`/orders?${nextParams.toString()}`, { scroll: false })
+                }}
+                className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${
+                  samplesMode ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                Образцы
+              </button>
+            </div>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-3">
             <Link
@@ -587,11 +626,11 @@ export default function OrdersPage() {
               ) : null}
             </Link>
             <Link
-              href="/orders/new"
+              href={samplesMode ? '/orders/new?kind=sample' : '/orders/new'}
               className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
             >
               <Plus className="h-5 w-5" />
-              <span>Новый заказ</span>
+              <span>{samplesMode ? 'Новый образец' : 'Новый заказ'}</span>
             </Link>
           </div>
         </div>
@@ -688,8 +727,8 @@ export default function OrdersPage() {
                       {order.client?.phone && (
                         <p className="text-xs text-gray-500 mb-1">{order.client.phone}</p>
                       )}
-                      {order.client?.company && (
-                        <p className="text-sm text-gray-900 font-semibold mb-1">{order.client.company}</p>
+                      {orderBrand(order) && (
+                        <p className="text-sm text-gray-900 font-semibold mb-1">{orderBrand(order)}</p>
                       )}
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-xs font-semibold text-primary-600">

@@ -45,6 +45,7 @@ interface Lead {
     name: string
     phone: string
     company?: string | null
+    organization?: string | null
   }
   manager: {
     id: string
@@ -819,6 +820,9 @@ export default function LeadsPage() {
       }
       if (lead.client?.company) {
         params.set('clientBrand', lead.client.company)
+      }
+      if (lead.client?.organization) {
+        params.set('clientOrganization', lead.client.organization)
       }
       if (lead.source) {
         params.set('source', lead.source)

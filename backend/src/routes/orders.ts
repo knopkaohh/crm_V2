@@ -5,6 +5,7 @@ import { sendNotification, broadcastOrderUpdate, broadcastLeadUpdate } from '../
 import { generateInvoicePDF } from '../utils/generate-invoice';
 import { prisma } from '../utils/prisma';
 import { generateOrderNumber } from '../utils/order-utils';
+import { containsFilters, searchTokenVariants } from '../utils/client-search';
 import { notifyAllUsersAboutNewOrder } from '../utils/telegram';
 import { canAccessLeadByManager } from '../utils/leads-access';
 import {
@@ -48,7 +49,7 @@ async function recalcOrderTotalAmount(orderId: string) {
 // Получить все заказы
 router.get('/', authenticate, async (req, res) => {
   try {
-    const { status, managerId, clientId, search, page = '1', limit = '100', forAccounting } = req.query;
+    const { status, managerId, clientId, search, page = '1', limit = '100', forAccounting, kind } = req.query;
     const pageNum = parseInt(page as string, 10);
     const maxLimit = forAccounting === 'true' || forAccounting === '1' ? 500 : 200;
     const limitNum = Math.min(parseInt(limit as string, 10) || 100, maxLimit);
@@ -69,29 +70,36 @@ router.get('/', authenticate, async (req, res) => {
       where.clientId = clientId as string;
     }
 
+    const kindValue = String(kind || '').toUpperCase();
+    if (kindValue === 'SAMPLE') {
+      where.kind = 'SAMPLE';
+    } else if (kindValue !== 'ALL') {
+      where.kind = 'ORDER';
+    }
+
     // Поиск по номеру заказа, клиенту или менеджеру
     // Если есть поиск, добавляем OR условия через AND
-    if (search) {
-      const searchConditions = {
-        OR: [
-          { orderNumber: { contains: search as string, mode: 'insensitive' } },
-          { client: { name: { contains: search as string, mode: 'insensitive' } } },
-          { client: { company: { contains: search as string, mode: 'insensitive' } } },
-          { manager: { firstName: { contains: search as string, mode: 'insensitive' } } },
-          { manager: { lastName: { contains: search as string, mode: 'insensitive' } } },
-        ],
-      };
-
-      // Если уже есть другие условия, объединяем через AND
-      if (Object.keys(where).length > 0) {
-        Object.assign(where, {
-          AND: [
-            where,
-            searchConditions,
-          ],
-        });
-      } else {
-        Object.assign(where, searchConditions);
+    if (search && typeof search === 'string') {
+      const tokens = search.trim().split(/\s+/).filter(Boolean);
+      const tokenConditions = tokens.map((token) => {
+        const filters = containsFilters(searchTokenVariants(token));
+        return {
+          OR: filters.flatMap((filter) => [
+            { orderNumber: filter },
+            { brand: filter },
+            { organization: filter },
+            { client: { name: filter } },
+            { client: { company: filter } },
+            { client: { organization: filter } },
+            { manager: { firstName: filter } },
+            { manager: { lastName: filter } },
+          ]),
+        };
+      });
+      if (tokenConditions.length > 0) {
+        const filters = { ...where };
+        for (const key of Object.keys(where)) delete where[key];
+        where.AND = [filters, ...tokenConditions];
       }
     }
 
@@ -104,6 +112,9 @@ router.get('/', authenticate, async (req, res) => {
           id: true,
           orderNumber: true,
           status: true,
+          kind: true,
+          brand: true,
+          organization: true,
           totalAmount: true,
           deadline: true,
           notes: true,
@@ -131,6 +142,7 @@ router.get('/', authenticate, async (req, res) => {
               name: true,
               phone: true,
               company: true,
+              organization: true,
               contactMethod: true,
               telegram: true,
             },
@@ -246,6 +258,7 @@ router.get('/:id/invoice', authenticate, async (req: AuthRequest, res) => {
         id: true,
         managerId: true,
         orderNumber: true,
+        brand: true,
         totalAmount: true,
         client: {
           select: {
@@ -254,6 +267,7 @@ router.get('/:id/invoice', authenticate, async (req: AuthRequest, res) => {
             phone: true,
             email: true,
             company: true,
+            organization: true,
             address: true,
             contactMethod: true,
             telegram: true,
@@ -341,6 +355,9 @@ router.get('/:id', authenticate, async (req: AuthRequest, res) => {
         id: true,
         orderNumber: true,
         status: true,
+        kind: true,
+        brand: true,
+        organization: true,
         totalAmount: true,
         deadline: true,
         notes: true,
@@ -370,6 +387,7 @@ router.get('/:id', authenticate, async (req: AuthRequest, res) => {
             phone: true,
             email: true,
             company: true,
+            organization: true,
             address: true,
             contactMethod: true,
             telegram: true,
@@ -477,7 +495,7 @@ router.get('/:id', authenticate, async (req: AuthRequest, res) => {
 // Создать заказ
 router.post('/', authenticate, async (req: AuthRequest, res) => {
   try {
-    const { clientId, managerId, items, deadline, notes, orderNumber: providedOrderNumber, paymentType, prepayment, postpayment, source, leadId, description } = req.body;
+    const { clientId, managerId, items, deadline, notes, orderNumber: providedOrderNumber, paymentType, prepayment, postpayment, source, leadId, description, brand, organization, kind } = req.body;
 
     if (!clientId || !items || !Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ error: 'Клиент и позиции заказа обязательны' });
@@ -517,6 +535,9 @@ router.post('/', authenticate, async (req: AuthRequest, res) => {
       notes: notes || null,
       source: source || null,
       description: description || null,
+      brand: brand ? String(brand).trim() : null,
+      organization: organization ? String(organization).trim() : null,
+      kind: kind === 'SAMPLE' ? 'SAMPLE' : 'ORDER',
       status: 'NEW_ORDER',
       items: {
         create: items.map((item: any) => ({
@@ -720,6 +741,8 @@ router.put('/:id', authenticate, async (req: AuthRequest, res) => {
       orderNumber: bodyOrderNumber,
       paymentStatus,
       prepayment,
+      brand,
+      organization,
     } = req.body;
 
     const existingOrder = await prisma.order.findUnique({
@@ -742,6 +765,8 @@ router.put('/:id', authenticate, async (req: AuthRequest, res) => {
     if (designComments !== undefined) updateData.designComments = designComments;
     if (description !== undefined) updateData.description = description;
     if (source !== undefined) updateData.source = source;
+    if (brand !== undefined) updateData.brand = brand ? String(brand).trim() : null;
+    if (organization !== undefined) updateData.organization = organization ? String(organization).trim() : null;
     if (designStage !== undefined) updateData.designStage = designStage;
     if (designNeedsRevision !== undefined) updateData.designNeedsRevision = Boolean(designNeedsRevision);
 
@@ -923,6 +948,7 @@ router.put('/:id', authenticate, async (req: AuthRequest, res) => {
         managerSettings.order.ready !== false
       ) {
         const brand =
+          existingOrder.brand?.trim() ||
           existingOrder.client.company?.trim() ||
           existingOrder.client.name;
         const { title, message } = formatOrderReadyNotification({

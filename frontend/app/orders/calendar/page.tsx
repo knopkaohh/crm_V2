@@ -23,10 +23,11 @@ interface OrderItem {
   productionStartDate: string
   productionEndDate: string
   productionComments: string | null
-  order: {
+    order: {
     id: string
     orderNumber: string
     status: string
+    brand?: string | null
     client: {
       id: string
       name: string
@@ -54,6 +55,7 @@ interface DayItem {
   order: {
     id: string
     orderNumber: string
+    brand?: string | null
     client: {
       name: string
       company: string | null
@@ -415,7 +417,7 @@ export default function ProductionCalendarPage() {
                   <tbody>
                     {Array.from(
                       items.reduce((acc, item) => {
-                        const brand = item.order.client.company || item.order.client.name
+                        const brand = item.order.brand || item.order.client.company || item.order.client.name
                         if (!acc.has(brand)) {
                           acc.set(brand, [])
                         }
@@ -532,7 +534,7 @@ export default function ProductionCalendarPage() {
 
                 const brandGroups = new Map<string, OrderItem[]>()
                 readyItems.forEach(item => {
-                  const brand = item.order.client.company || item.order.client.name
+                  const brand = item.order.brand || item.order.client.company || item.order.client.name
                   if (!brandGroups.has(brand)) {
                     brandGroups.set(brand, [])
                   }
@@ -659,7 +661,7 @@ export default function ProductionCalendarPage() {
                               {activeTab === 'readiness' ? '✅' : '🏭'}
                             </span>
                             <span className="font-bold text-xl text-gray-900 dark:text-gray-100">
-                              {item.order.client.company || item.order.client.name}
+                              {item.order.brand || item.order.client.company || item.order.client.name}
                             </span>
                           </div>
                           <p className="text-sm font-medium text-gray-600 dark:text-gray-400">

@@ -197,6 +197,7 @@ router.get('/', authenticate, async (req, res) => {
               name: true,
               phone: true,
               company: true,
+              organization: true,
             },
           },
           manager: {
@@ -296,6 +297,7 @@ router.get('/:id', authenticate, async (req: AuthRequest, res) => {
             id: true,
             name: true,
             company: true,
+            organization: true,
             email: true,
             phone: true,
             whatsapp: true,

@@ -172,9 +172,10 @@ export async function generateInvoicePdfSimple(data: InvoiceData): Promise<Buffe
       doc.fillColor('#000');
       doc.moveDown(1.2);
 
+      const invoiceBrand = (order as { brand?: string | null }).brand?.trim() || client.company;
       doc.fontSize(11).text(`Клиент: ${client.name}`);
       doc.text(`Телефон: ${formattedPhone}`);
-      if (client.company) doc.text(`Компания: ${client.company}`);
+      if (invoiceBrand) doc.text(`Компания: ${invoiceBrand}`);
       doc.text(`Менеджер: ${managerName}`);
       doc.moveDown(1);
 
@@ -202,7 +203,8 @@ export async function generateInvoicePdfSimple(data: InvoiceData): Promise<Buffe
 
       doc.fontSize(11).text(`Client: ${safe(client.name)}`);
       doc.text(`Phone: ${safe(formattedPhone)}`);
-      if (client.company) doc.text(`Company: ${safe(client.company)}`);
+      const invoiceBrandAscii = (order as { brand?: string | null }).brand?.trim() || client.company;
+      if (invoiceBrandAscii) doc.text(`Company: ${safe(invoiceBrandAscii)}`);
       doc.text(`Manager: ${safe(managerName)}`);
       doc.moveDown(1);
 

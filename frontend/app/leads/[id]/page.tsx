@@ -16,7 +16,7 @@ interface Lead {
   deadline: string | null
   nextContactDate: string | null
   createdAt: string
-  client: { id: string; name: string; phone: string; company?: string | null }
+  client: { id: string; name: string; phone: string; company?: string | null; organization?: string | null }
   manager: { id: string; firstName: string; lastName: string } | null
 }
 
@@ -357,6 +357,7 @@ export default function LeadDetailPage() {
     if (lead.client?.name) params.set('clientName', lead.client.name)
     if (lead.client?.phone) params.set('clientPhone', lead.client.phone)
     if (lead.client?.company) params.set('clientBrand', lead.client.company)
+    if (lead.client?.organization) params.set('clientOrganization', lead.client.organization)
     if (lead.source) params.set('source', lead.source)
     router.push(`/orders/new?${params.toString()}`)
   }
