@@ -10,6 +10,7 @@ import { auth, type User } from '@/lib/auth'
 import { downloadProtectedFile } from '@/lib/downloadProtectedFile'
 import { openInvoicePdfPlaceholderTab, showInvoicePdfFromBlob } from '@/lib/openInvoicePdf'
 import { MATERIAL_OTHER, ORDER_MATERIAL_OPTIONS, resolveOrderMaterial } from '@/lib/order-materials'
+import { sanitizeOrderSize } from '@/lib/order-size'
 import { canonicalOrderSource, ORDER_SOURCES } from '@/lib/order-source'
 import { Edit2, Save, Trash2, X as XIcon, FileDown } from 'lucide-react'
 
@@ -219,7 +220,7 @@ export default function OrderDetailPage() {
   }, [])
 
   useEffect(() => {
-    if (currentUser?.role !== 'ADMIN') return
+    if (!currentUser) return
     void api.get('/orders/managers').then((res) => {
       setManagers(Array.isArray(res.data) ? res.data : [])
     }).catch(() => setManagers([]))
@@ -557,7 +558,7 @@ export default function OrderDetailPage() {
         description: editForm.description || null,
         designChatUrl: chatUrl,
         designChatType: chatUrl ? editForm.designChatType : '',
-        ...(currentUser?.role === 'ADMIN' ? { managerId: editForm.managerId } : {}),
+        ...(editForm.managerId ? { managerId: editForm.managerId } : {}),
         items: editForm.items.map((item) => {
           const material = resolveOrderMaterial(item.material || '', item.materialOther || '')
           const size = item.size?.trim() || ''
@@ -848,7 +849,7 @@ export default function OrderDetailPage() {
                         type="text"
                         value={editForm.clientOrganization}
                         onChange={(e) => setEditForm({ ...editForm, clientOrganization: e.target.value })}
-                        placeholder="ИП Ермакова"
+                        placeholder="Название организации"
                         className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                       />
                     </label>
@@ -858,7 +859,7 @@ export default function OrderDetailPage() {
                         type="text"
                         value={editForm.clientCompany}
                         onChange={(e) => setEditForm({ ...editForm, clientCompany: e.target.value })}
-                        placeholder="ZAALI"
+                        placeholder="Название бренда"
                         className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                       />
                     </label>
@@ -941,7 +942,7 @@ export default function OrderDetailPage() {
                                 <input
                                   type="text"
                                   value={it.size || ''}
-                                  onChange={(e) => updateEditItem(idx, 'size', e.target.value)}
+                                  onChange={(e) => updateEditItem(idx, 'size', sanitizeOrderSize(e.target.value))}
                                   placeholder="20х60мм"
                                   className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                                 />
@@ -1297,7 +1298,7 @@ export default function OrderDetailPage() {
                 <p className="text-gray-900 font-medium">Не указан</p>
               </div>
             )}
-            {isEditing && currentUser?.role === 'ADMIN' ? (
+            {isEditing ? (
               <label className="block text-xs text-gray-500">
                 Кто продал
                 <select

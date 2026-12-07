@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import Script from 'next/script'
 import { Inter } from 'next/font/google'
 import './globals.css'
 import { ToastProvider } from '@/components/ToastProvider'
@@ -38,8 +39,11 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="ru">
+    <html lang="ru" suppressHydrationWarning>
       <body className={inter.className}>
+        <Script id="crm-theme" strategy="beforeInteractive">
+          {`try{if(localStorage.getItem('crm-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}`}
+        </Script>
         <noscript>
           <p style={{ padding: 24, fontFamily: 'sans-serif' }}>
             CRM Birka Market не открывается без JavaScript. Включите его в настройках браузера.

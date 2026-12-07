@@ -12,6 +12,8 @@ import {
   ClipboardList,
   Settings,
   Bell,
+  Sun,
+  Moon,
   LogOut,
   Menu,
   X,
@@ -34,6 +36,7 @@ export default function Layout({ children }: LayoutProps) {
   const [initializing, setInitializing] = useState(true)
   const [authSlow, setAuthSlow] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [darkTheme, setDarkTheme] = useState(false)
   const [notifications, setNotifications] = useState<any[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [showTodayContactsModal, setShowTodayContactsModal] = useState(false)
@@ -66,10 +69,18 @@ export default function Layout({ children }: LayoutProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Force light theme only (no toggle)
   useEffect(() => {
-    document.documentElement.classList.remove('dark')
+    const saved = localStorage.getItem('crm-theme') === 'dark'
+    document.documentElement.classList.toggle('dark', saved)
+    setDarkTheme(saved)
   }, [])
+
+  const toggleTheme = () => {
+    const next = !document.documentElement.classList.contains('dark')
+    document.documentElement.classList.toggle('dark', next)
+    localStorage.setItem('crm-theme', next ? 'dark' : 'light')
+    setDarkTheme(next)
+  }
 
   useEffect(() => {
     // Загрузка уведомлений
@@ -301,7 +312,17 @@ export default function Layout({ children }: LayoutProps) {
               <Menu className="h-6 w-6" />
             </button>
             <div className="flex-1"></div>
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 sm:gap-4">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800"
+                title={darkTheme ? 'Светлая тема' : 'Тёмная тема'}
+                aria-label={darkTheme ? 'Включить светлую тему' : 'Включить тёмную тему'}
+              >
+                <Sun className="h-5 w-5 dark:hidden" />
+                <Moon className="hidden h-5 w-5 dark:block" />
+              </button>
               <Link
                 href="/notifications"
                 className="relative p-2 text-gray-500 hover:text-gray-700 transition-colors"

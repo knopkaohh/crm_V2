@@ -103,6 +103,7 @@ export default function OrdersPage() {
   const [designChatUrlInput, setDesignChatUrlInput] = useState('')
   const [currentUser, setCurrentUser] = useState<User | null>(null)
   const [newQuoteCount, setNewQuoteCount] = useState(0)
+  const [openSampleCount, setOpenSampleCount] = useState(0)
   const coarsePointer = useCoarsePointer()
 
   useEffect(() => {
@@ -121,13 +122,31 @@ export default function OrdersPage() {
         console.error('Failed to load custom quote count:', error)
       }
     }
+    const loadOpenSamples = async () => {
+      try {
+        const response = await api.get('/orders/samples/open-count', {
+          headers: { 'X-Skip-Cache': '1' },
+        })
+        if (!cancelled) setOpenSampleCount(Number(response.data?.count) || 0)
+      } catch (error) {
+        console.error('Failed to load open sample count:', error)
+      }
+    }
     void loadNewQuotes()
-    const timer = window.setInterval(loadNewQuotes, 20000)
-    window.addEventListener('focus', loadNewQuotes)
+    void loadOpenSamples()
+    const timer = window.setInterval(() => {
+      void loadNewQuotes()
+      void loadOpenSamples()
+    }, 20000)
+    const onFocus = () => {
+      void loadNewQuotes()
+      void loadOpenSamples()
+    }
+    window.addEventListener('focus', onFocus)
     return () => {
       cancelled = true
       window.clearInterval(timer)
-      window.removeEventListener('focus', loadNewQuotes)
+      window.removeEventListener('focus', onFocus)
     }
   }, [])
 
@@ -248,6 +267,10 @@ export default function OrdersPage() {
           ? { designStage: nextDesignStage, designNeedsRevision: nextDesignNeedsRevision }
           : {}),
       })
+      if (order.kind === 'SAMPLE') {
+        const response = await api.get('/orders/samples/open-count', { headers: { 'X-Skip-Cache': '1' } })
+        setOpenSampleCount(Number(response.data?.count) || 0)
+      }
     } catch (error) {
       console.error('Failed to update order status:', error)
       setOrders((prevOrders) =>
@@ -399,6 +422,10 @@ export default function OrdersPage() {
 
     try {
       await api.put(`/orders/${orderId}`, { status: 'IN_PRODUCTION' })
+      if (order.kind === 'SAMPLE') {
+        const response = await api.get('/orders/samples/open-count', { headers: { 'X-Skip-Cache': '1' } })
+        setOpenSampleCount(Number(response.data?.count) || 0)
+      }
     } catch (error) {
       console.error('Failed to start order:', error)
       setOrders((prevOrders) =>
@@ -604,11 +631,16 @@ export default function OrdersPage() {
                   nextParams.set('kind', 'sample')
                   router.replace(`/orders?${nextParams.toString()}`, { scroll: false })
                 }}
-                className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${
+                className={`relative rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${
                   samplesMode ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'
                 }`}
               >
                 Образцы
+                {openSampleCount > 0 ? (
+                  <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold leading-none text-white shadow">
+                    {openSampleCount > 99 ? '99+' : openSampleCount}
+                  </span>
+                ) : null}
               </button>
             </div>
           </div>

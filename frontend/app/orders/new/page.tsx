@@ -12,6 +12,7 @@ import {
   resolveOrderMaterial,
 } from '@/lib/order-materials'
 import { canonicalOrderSource, ORDER_SOURCES } from '@/lib/order-source'
+import { sanitizeOrderSize } from '@/lib/order-size'
 import { User, Phone, Building2, Package, Calendar, CreditCard, Trash2, FileText } from 'lucide-react'
 
 const CONTACT_METHODS = [
@@ -218,7 +219,7 @@ export default function NewOrderPage() {
   ) => {
     setFormData((prev) => {
       const next = [...prev.positions]
-      const updated = { ...next[index], [key]: value }
+      const updated = { ...next[index], [key]: key === 'size' ? sanitizeOrderSize(value) : value }
       if (key === 'material' && value !== MATERIAL_OTHER) {
         updated.materialOther = ''
       }
@@ -262,6 +263,10 @@ export default function NewOrderPage() {
     }
     if (!formData.clientPhone) {
       alert('Укажите телефон клиента')
+      return
+    }
+    if (!formData.clientBrand.trim()) {
+      alert('Укажите название бренда')
       return
     }
     for (let i = 0; i < formData.positions.length; i += 1) {
@@ -552,11 +557,11 @@ export default function NewOrderPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Организация
+                    Организация <span className="font-normal text-gray-400">необязательно</span>
                   </label>
                   <input
                     type="text"
-                    placeholder="ИП Ермакова"
+                    placeholder="Название организации"
                     value={formData.clientOrganization}
                     onChange={(e) => setFormData({ ...formData, clientOrganization: e.target.value })}
                     className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all"
@@ -564,12 +569,13 @@ export default function NewOrderPage() {
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Бренд
+                    Бренд <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
                     <input
                       type="text"
-                      placeholder="ZAALI"
+                      required
+                      placeholder="Название бренда"
                       value={formData.clientBrand}
                       onChange={(e) => setFormData({ ...formData, clientBrand: e.target.value })}
                       className="w-full pl-11 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all"
@@ -610,9 +616,12 @@ export default function NewOrderPage() {
                     type="text"
                     value={formData.orderNumber}
                     onChange={(e) => setFormData({ ...formData, orderNumber: e.target.value })}
-                    placeholder="AF-0333 (необязательно)"
+                    placeholder={isSample ? 'PG-1111' : 'AF-0333 (необязательно)'}
                     className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all"
                   />
+                  {isSample ? (
+                    <p className="mt-1.5 text-xs text-gray-500">После оформления к номеру добавится -O. PG-1111 станет PG-1111-O.</p>
+                  ) : null}
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
@@ -755,11 +764,12 @@ export default function NewOrderPage() {
                           <label className="block text-xs font-semibold text-gray-600 mb-1.5">Размеры</label>
                           <input
                             type="text"
-                            placeholder="Например: 10x15 см"
+                            placeholder="20х60мм"
                             value={p.size}
                             onChange={(e) => updatePosition(idx, 'size', e.target.value)}
                             className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all"
                           />
+                          <p className="mt-1 text-[11px] text-gray-400">Только русские буквы и цифры</p>
                         </div>
                       )}
                     </div>

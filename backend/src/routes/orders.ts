@@ -247,6 +247,25 @@ router.get('/managers', authenticate, async (req: AuthRequest, res) => {
   }
 });
 
+// Образцы, которые ещё не ушли в производство. Бейдж на кнопке «Образцы».
+router.get('/samples/open-count', authenticate, async (req: AuthRequest, res) => {
+  try {
+    const count = await prisma.order.count({
+      where: andWhere(
+        {
+          kind: 'SAMPLE',
+          status: { in: ['NEW_ORDER', 'DESIGN_APPROVAL', 'AWAITING_MATERIALS'] },
+        },
+        await orderListScope(req),
+      ),
+    });
+    res.json({ count });
+  } catch (error) {
+    console.error('Sample open count error:', error);
+    res.status(500).json({ error: 'Ошибка при подсчёте образцов' });
+  }
+});
+
 // Генерация PDF счета (выше /:id, чтобы не перехватывалось общим маршрутом)
 router.get('/:id/invoice', authenticate, async (req: AuthRequest, res) => {
   try {
@@ -511,19 +530,27 @@ router.post('/', authenticate, async (req: AuthRequest, res) => {
       0
     );
 
-    // Использовать переданный номер заказа или сгенерировать новый
-    let orderNumber = providedOrderNumber;
-    if (!orderNumber || orderNumber.trim() === '') {
+    const brandText = typeof brand === 'string' ? brand.trim() : '';
+    if (!brandText) {
+      return res.status(400).json({ error: 'Укажите название бренда' });
+    }
+
+    const isSample = kind === 'SAMPLE';
+    const withSampleSuffix = (value: string) => (/-O$/i.test(value) ? value.replace(/-O$/i, '-O') : `${value}-O`);
+
+    // Использовать переданный номер заказа или сгенерировать новый.
+    // У образца к номеру всегда добавляется суффикс -O: PG-1111 становится PG-1111-O.
+    let orderNumber = typeof providedOrderNumber === 'string' ? providedOrderNumber.trim() : '';
+    if (!orderNumber) {
       orderNumber = await generateOrderNumber();
-    } else {
-      // Проверить уникальность переданного номера
-      const existingOrder = await prisma.order.findUnique({
-        where: { orderNumber: orderNumber.trim() },
-      });
-      if (existingOrder) {
-        // Если номер уже существует, генерируем новый уникальный номер
-        orderNumber = await generateOrderNumber();
-      }
+    }
+    if (isSample) orderNumber = withSampleSuffix(orderNumber);
+    const existingOrder = await prisma.order.findUnique({
+      where: { orderNumber },
+    });
+    if (existingOrder) {
+      orderNumber = await generateOrderNumber();
+      if (isSample) orderNumber = withSampleSuffix(orderNumber);
     }
 
     const orderData: any = {
@@ -536,9 +563,9 @@ router.post('/', authenticate, async (req: AuthRequest, res) => {
       notes: notes || null,
       source: canonicalOrderSource(source),
       description: description || null,
-      brand: brand ? String(brand).trim() : null,
+      brand: brandText,
       organization: organization ? String(organization).trim() : null,
-      kind: kind === 'SAMPLE' ? 'SAMPLE' : 'ORDER',
+      kind: isSample ? 'SAMPLE' : 'ORDER',
       status: 'NEW_ORDER',
       items: {
         create: items.map((item: any) => ({
@@ -768,9 +795,6 @@ router.put('/:id', authenticate, async (req: AuthRequest, res) => {
     if (description !== undefined) updateData.description = description;
     if (source !== undefined) updateData.source = canonicalOrderSource(source);
     if (bodyManagerId !== undefined) {
-      if (req.userRole !== 'ADMIN') {
-        return res.status(403).json({ error: 'Менять менеджера заказа может только администратор' });
-      }
       const nextManagerId = String(bodyManagerId || '').trim();
       if (!nextManagerId) {
         return res.status(400).json({ error: 'Укажите менеджера' });
