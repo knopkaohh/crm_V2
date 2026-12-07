@@ -98,7 +98,7 @@
 .dark .bg-amber-50\/40,
 .dark .bg-orange-50\/40,
 .dark .bg-blue-50\/40,
-.dark .bg-blue-50\/50 { background-color: #202124; }
+.dark .bg-blue-50\/50 { background-color: #292929; }
 .dark .bg-emerald-50,
 .dark .bg-green-50 { background-color: #292929; }
 .dark .bg-emerald-100,
@@ -173,9 +173,9 @@
 .dark input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']),
 .dark select,
 .dark textarea {
-  background-color: #292929;
+  background-color: #292929 !important;
   color: #f3f4f6;
-  border-color: #333333;
+  border-color: #3f3f3f !important;
 }
 .dark input::placeholder,
 .dark textarea::placeholder { color: #8a8a8a; }

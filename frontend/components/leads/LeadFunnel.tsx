@@ -249,7 +249,7 @@ export default function LeadFunnel({
                                 event.stopPropagation()
                                 onNextContact(lead)
                               }}
-                              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-2 py-1.5 text-xs font-semibold text-violet-700 transition hover:bg-violet-100"
+                              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-2 py-1.5 text-xs font-semibold text-violet-700 transition hover:bg-violet-100 dark:!border-violet-400 dark:!bg-transparent dark:!text-violet-300 dark:hover:!bg-violet-400/10"
                             >
                               <CalendarClock className="h-3.5 w-3.5" />
                               Следующий контакт

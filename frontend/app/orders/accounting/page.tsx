@@ -702,7 +702,7 @@ export default function OrderAccountingPage() {
             </div>
           </div>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-wrap">
-            <div className="flex items-center gap-2 rounded-2xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 shadow-sm">
+            <div className="flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-3 py-2 shadow-sm dark:!border-transparent dark:!bg-[#202124] dark:shadow-none">
               <Calendar className="h-4 w-4 text-gray-500 shrink-0" />
               <input
                 type="date"
@@ -728,14 +728,14 @@ export default function OrderAccountingPage() {
             </button>
             <Link
               href="/orders"
-              className="inline-flex items-center justify-center gap-2 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors shadow-sm"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm transition-colors hover:bg-gray-50 dark:!border-transparent dark:!bg-[#202124] dark:!text-[#f3f4f6] dark:shadow-none dark:hover:!bg-[#292929]"
             >
               <ExternalLink className="h-4 w-4" /> К заказам
             </Link>
           </div>
         </div>
 
-        <div className="flex flex-col md:flex-row gap-3 flex-shrink-0 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3 shadow-sm">
+        <div className="flex flex-shrink-0 flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm dark:!border-transparent dark:!bg-[#202124] dark:shadow-none md:flex-row">
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
             <input
@@ -791,7 +791,7 @@ export default function OrderAccountingPage() {
               className={`rounded-2xl border px-4 py-3 shadow-sm ${
                 card.label === 'Сумма неоплаченных'
                   ? 'border-red-200 bg-red-50/80 dark:border-red-800 dark:bg-red-900/20'
-                  : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800'
+                  : 'border-gray-200 bg-white dark:!border-transparent dark:!bg-[#202124]'
               }`}
             >
               <span
@@ -816,7 +816,7 @@ export default function OrderAccountingPage() {
           ))}
         </div>
 
-        <div className="flex-1 min-h-0 overflow-hidden rounded-3xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-xl shadow-primary-900/5 flex flex-col">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-xl shadow-primary-900/5 dark:!border-transparent dark:!bg-[#202124] dark:shadow-none">
           <div className="flex-1 min-h-0 overflow-auto">
             <table className="w-full min-w-[48rem] table-fixed border-collapse text-sm">
               <thead className="sticky top-0 z-10">

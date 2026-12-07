@@ -709,16 +709,16 @@ export default function OrdersPage() {
             return (
               <div
                 key={status}
-                className={`overflow-hidden rounded-3xl border shadow-xl shadow-primary-900/5 transition-colors dark:rounded-none dark:shadow-none ${
+                className={`overflow-hidden rounded-3xl border shadow-sm transition-colors ${
                   dragOverStatus === status
-                    ? 'border-primary-500 bg-primary-50'
-                    : 'border-gray-200 bg-white dark:border-transparent dark:bg-transparent'
+                    ? 'border-primary-500 bg-primary-50 dark:!border-[#EDC147] dark:!bg-[#292929]'
+                    : 'border-gray-200 bg-white dark:!border-[#333333] dark:!bg-[#202124] dark:shadow-none'
                 }`}
                 onDragOver={(e) => handleDragOver(e, status)}
                 onDragLeave={handleDragLeave}
                 onDrop={(e) => handleDrop(e, status)}
               >
-                <div className="relative border-b border-gray-200 bg-gradient-to-r from-primary-600/10 via-primary-500/10 to-transparent px-4 py-3 dark:border-transparent dark:bg-none dark:px-1">
+                <div className="relative border-b border-gray-200 bg-gradient-to-r from-primary-600/10 via-primary-500/10 to-transparent px-4 py-3 dark:!border-[#333333] dark:bg-none">
                   <div className="flex items-center justify-between">
                     <h3 className="font-semibold text-gray-900 text-sm">{label}</h3>
                     <span className="text-xs text-gray-700 bg-white/80 border border-gray-200 px-2 py-1 rounded-lg">
@@ -818,7 +818,7 @@ export default function OrdersPage() {
                         <div className="mt-3 pt-3 border-t border-gray-200">
                           <button
                             onClick={(e) => handleTakeDesign(order.id, e)}
-                            className="w-full px-3 py-2 text-xs bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium"
+                            className="w-full rounded-lg bg-primary-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-primary-700 dark:!border dark:!border-[#EDC147] dark:!bg-transparent dark:!text-[#EDC147] dark:hover:!bg-[#EDC147]/10"
                           >
                             Взять в работу
                           </button>
@@ -844,7 +844,7 @@ export default function OrdersPage() {
                                 alert('Ошибка при отправке на согласование')
                               }
                             }}
-                            className="w-full px-3 py-2 text-xs bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium"
+                            className="w-full rounded-lg bg-primary-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-primary-700 dark:!border dark:!border-[#EDC147] dark:!bg-transparent dark:!text-[#EDC147] dark:hover:!bg-[#EDC147]/10"
                           >
                             Отправить на согласование
                           </button>
@@ -882,7 +882,7 @@ export default function OrdersPage() {
                         <div className="mt-3 pt-3 border-t border-gray-200 space-y-2">
                           <button
                             onClick={(e) => handleDesignApproved(order.id, e)}
-                            className="w-full px-3 py-2 text-xs bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors font-medium"
+                            className="w-full rounded-lg bg-emerald-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-emerald-700 dark:!border dark:!border-emerald-400 dark:!bg-transparent dark:!text-emerald-300 dark:hover:!bg-emerald-400/10"
                           >
                             Макет согласован
                           </button>
@@ -927,7 +927,7 @@ export default function OrdersPage() {
                         <div className="mt-3 pt-3 border-t border-gray-200">
                           <button
                             onClick={(e) => handleOrderStarted(order.id, e)}
-                            className="w-full px-3 py-2 text-xs bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-medium"
+                            className="w-full rounded-lg bg-purple-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-purple-700 dark:!border dark:!border-purple-400 dark:!bg-transparent dark:!text-purple-300 dark:hover:!bg-purple-400/10"
                           >
                             Заказ запущен
                           </button>
@@ -956,10 +956,10 @@ export default function OrdersPage() {
                                   type="button"
                                   onClick={(e) => handleItemReady(order.id, item.id, e)}
                                   disabled={Boolean(item.productionEndDate)}
-                                  className={`shrink-0 px-2 py-1 text-[10px] rounded-md font-medium transition-colors ${
+                                  className={`shrink-0 rounded-md px-2 py-1 text-[10px] font-medium transition-colors ${
                                     item.productionEndDate
-                                      ? 'bg-emerald-100 text-emerald-700 border border-emerald-200 cursor-not-allowed'
-                                      : 'bg-emerald-600 text-white hover:bg-emerald-700'
+                                      ? 'cursor-not-allowed border border-emerald-200 bg-emerald-100 text-emerald-700 dark:!border-emerald-400 dark:!bg-transparent dark:!text-emerald-300'
+                                      : 'bg-emerald-600 text-white hover:bg-emerald-700 dark:!border dark:!border-emerald-400 dark:!bg-transparent dark:!text-emerald-300 dark:hover:!bg-emerald-400/10'
                                   }`}
                                 >
                                   Готов
@@ -975,7 +975,7 @@ export default function OrdersPage() {
                         <div className="mt-3 pt-3 border-t border-gray-200">
                           <button
                             onClick={(e) => handleOrderReady(order.id, e)}
-                            className="w-full px-3 py-2 text-xs bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors font-medium"
+                            className="w-full rounded-lg bg-emerald-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-emerald-700 dark:!border dark:!border-emerald-400 dark:!bg-transparent dark:!text-emerald-300 dark:hover:!bg-emerald-400/10"
                           >
                             Заказ готов
                           </button>
@@ -987,7 +987,7 @@ export default function OrdersPage() {
                         <div className="mt-3 pt-3 border-t border-gray-200">
                           <button
                             onClick={(e) => handleOrderDelivered(order.id, e)}
-                            className="w-full px-3 py-2 text-xs bg-gray-700 text-white rounded-lg hover:bg-gray-800 transition-colors font-medium"
+                            className="w-full rounded-lg bg-gray-700 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-gray-800 dark:!border dark:!border-[#d4d4d4] dark:!bg-transparent dark:!text-[#d4d4d4] dark:hover:!bg-white/5"
                           >
                             Доставлен
                           </button>
