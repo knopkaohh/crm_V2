@@ -270,7 +270,7 @@ export default function ClientDetailPage() {
     if (client.phone) params.set('clientPhone', client.phone)
     if (client.company) params.set('clientBrand', client.company)
     if (client.organization) params.set('clientOrganization', client.organization)
-    params.set('source', 'Постоянные клиенты')
+    params.set('source', 'Постоянный клиент')
     router.push(`/orders/new?${params.toString()}`)
   }
 

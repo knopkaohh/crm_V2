@@ -11,6 +11,7 @@ import {
   isDesignOnlyMaterial,
   resolveOrderMaterial,
 } from '@/lib/order-materials'
+import { canonicalOrderSource, ORDER_SOURCES } from '@/lib/order-source'
 import { User, Phone, Building2, Package, Calendar, CreditCard, Trash2, FileText } from 'lucide-react'
 
 const CONTACT_METHODS = [
@@ -19,16 +20,6 @@ const CONTACT_METHODS = [
   { value: 'WhatsApp', label: 'WhatsApp' },
   { value: 'MAX', label: 'MAX' },
   { value: 'Почта', label: 'Почта' },
-] as const
-
-const ORDER_SOURCES = [
-  { value: 'Avito', label: 'Avito' },
-  { value: 'Сайт', label: 'Сайт' },
-  { value: 'Проектные продажи', label: 'Проектные продажи' },
-  { value: 'Теплые обзвоны', label: 'Теплые обзвоны' },
-  { value: 'Постоянный клиент', label: 'Постоянный клиент' },
-  { value: 'Сарафанное радио', label: 'Сарафанное радио' },
-  { value: 'Выставка', label: 'Выставка' },
 ] as const
 
 interface ClientOption {
@@ -73,7 +64,7 @@ export default function NewOrderPage() {
     contactMethod: '',
     contactTelegram: '',
     orderNumber: '',
-    source: querySource || 'Сайт',
+    source: canonicalOrderSource(querySource) || 'Сайт',
     managerId: '',
     positions: [
       { material: '', materialOther: '', size: '', quantity: '1', amount: '', deadline: '' },
@@ -150,8 +141,8 @@ export default function NewOrderPage() {
       if (queryClientPhone && !prev.clientPhone) {
         next.clientPhone = queryClientPhone
       }
-      if (querySource && !prev.source) {
-        next.source = querySource
+      if (querySource && prev.source === 'Сайт') {
+        next.source = canonicalOrderSource(querySource) || prev.source
       }
       // Бренд уже инициализирован в useState, но обновим если нужно
       if (queryClientBrand && !prev.clientBrand) {
@@ -187,7 +178,7 @@ export default function NewOrderPage() {
             clientPhone: prev.clientPhone || lead?.client?.phone || '',
             clientBrand: prev.clientBrand || lead?.client?.company || '',
             clientCompanyOnRecord: prev.clientCompanyOnRecord || lead?.client?.company || '',
-            source: prev.source !== 'Сайт' ? prev.source : (lead?.source || prev.source),
+            source: prev.source !== 'Сайт' ? prev.source : (canonicalOrderSource(lead?.source) || prev.source),
           }
         })
         setShowClientSelect(false)
@@ -295,9 +286,9 @@ export default function NewOrderPage() {
         phone: formData.clientPhone,
         organization: formData.clientOrganization.trim() || null,
       }
-      // Бренд хранится на заказе. Карточку клиента не переписываем, если у неё уже есть свой бренд:
-      // следующий заказ того же клиента может быть под другим брендом.
-      if (!clientId || !formData.clientCompanyOnRecord) {
+      // Бренд этого заказа пишется только в заказ. Карточку клиента не меняем:
+      // иначе старые заказы того же клиента начинают показываться под новым брендом.
+      if (!clientId) {
         clientPayload.company = formData.clientBrand.trim() || null
       }
       if (formData.contactMethod) clientPayload.contactMethod = formData.contactMethod
@@ -338,9 +329,9 @@ export default function NewOrderPage() {
         totalAmount,
         deadline: null,
         items,
-        notes: `Источник: ${formData.source}`,
+        notes: `Источник: ${canonicalOrderSource(formData.source) || formData.source}`,
         orderNumber: formData.orderNumber || null,
-        source: formData.source,
+        source: canonicalOrderSource(formData.source) || formData.source,
         description: formData.orderDescription || null,
         brand: formData.clientBrand.trim() || null,
         organization: formData.clientOrganization.trim() || null,

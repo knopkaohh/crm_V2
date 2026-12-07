@@ -6,6 +6,7 @@ import { generateInvoicePDF } from '../utils/generate-invoice';
 import { prisma } from '../utils/prisma';
 import { generateOrderNumber } from '../utils/order-utils';
 import { containsFilters, searchTokenVariants } from '../utils/client-search';
+import { canonicalOrderSource } from '../utils/order-source';
 import { notifyAllUsersAboutNewOrder } from '../utils/telegram';
 import { canAccessLeadByManager } from '../utils/leads-access';
 import {
@@ -533,7 +534,7 @@ router.post('/', authenticate, async (req: AuthRequest, res) => {
       totalAmount: totalAmount,
       deadline: deadline ? new Date(deadline) : null,
       notes: notes || null,
-      source: source || null,
+      source: canonicalOrderSource(source),
       description: description || null,
       brand: brand ? String(brand).trim() : null,
       organization: organization ? String(organization).trim() : null,
@@ -743,6 +744,7 @@ router.put('/:id', authenticate, async (req: AuthRequest, res) => {
       prepayment,
       brand,
       organization,
+      managerId: bodyManagerId,
     } = req.body;
 
     const existingOrder = await prisma.order.findUnique({
@@ -764,7 +766,24 @@ router.put('/:id', authenticate, async (req: AuthRequest, res) => {
     if (notes !== undefined) updateData.notes = notes;
     if (designComments !== undefined) updateData.designComments = designComments;
     if (description !== undefined) updateData.description = description;
-    if (source !== undefined) updateData.source = source;
+    if (source !== undefined) updateData.source = canonicalOrderSource(source);
+    if (bodyManagerId !== undefined) {
+      if (req.userRole !== 'ADMIN') {
+        return res.status(403).json({ error: 'Менять менеджера заказа может только администратор' });
+      }
+      const nextManagerId = String(bodyManagerId || '').trim();
+      if (!nextManagerId) {
+        return res.status(400).json({ error: 'Укажите менеджера' });
+      }
+      const nextManager = await prisma.user.findUnique({
+        where: { id: nextManagerId },
+        select: { id: true, isActive: true },
+      });
+      if (!nextManager || !nextManager.isActive) {
+        return res.status(400).json({ error: 'Менеджер не найден' });
+      }
+      updateData.managerId = nextManagerId;
+    }
     if (brand !== undefined) updateData.brand = brand ? String(brand).trim() : null;
     if (organization !== undefined) updateData.organization = organization ? String(organization).trim() : null;
     if (designStage !== undefined) updateData.designStage = designStage;
