@@ -462,7 +462,7 @@ export default function DashboardPage() {
             className={`mt-6 grid grid-cols-1 gap-3 ${isCurrentMonth ? 'md:grid-cols-3' : 'md:grid-cols-1'}`}
           >
             <div className="relative rounded-xl border border-primary-200 bg-white px-4 py-3 shadow-sm dark:border-[#c9a227] dark:bg-gradient-to-br dark:from-[#1c1a10] dark:to-[#12140e] dark:shadow-none">
-              <p className="text-xs font-semibold uppercase tracking-wide text-primary-700 dark:text-[#e2bc45]">{isCurrentMonth ? 'Текущий месяц' : periodLabel}</p
+              <p className="text-xs font-semibold uppercase tracking-wide text-primary-700 dark:text-[#e2bc45]">{isCurrentMonth ? 'Текущий месяц' : periodLabel}</p>
               <p className="mt-1 text-sm text-gray-600">Общая выручка</p>
               <p className="mt-2 text-2xl font-bold text-gray-900">{formatMoney(monthlyRevenue)}</p>
               <LineChart className="absolute right-4 top-1/2 hidden h-7 w-7 -translate-y-1/2 text-primary-600 dark:text-[#e2bc45] md:block" />
