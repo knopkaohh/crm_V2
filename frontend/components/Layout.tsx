@@ -238,7 +238,8 @@ export default function Layout({ children }: LayoutProps) {
           {/* Logo */}
           <div className="relative flex items-center justify-center border-b border-gray-200 dark:justify-start dark:border-[#333333] dark:px-5" style={{ height: '60px' }}>
             <Link 
-              href="/dashboard" 
+              href="/dashboard"
+              prefetch={false}
               className="hover:opacity-80 transition-opacity whitespace-nowrap"
             >
               <span className="text-lg font-bold tracking-tight text-gray-700 dark:!text-[#EDC147] md:text-xl">
@@ -262,6 +263,7 @@ export default function Layout({ children }: LayoutProps) {
                   <li key={item.href}>
                     <Link
                       href={item.href}
+                      prefetch={false}
                       className={`flex items-center gap-3 rounded-lg px-4 py-3 transition-colors ${
                         isActive(item.href)
                           ? 'bg-primary-50 font-medium text-primary-600 dark:!bg-[#EDC147] dark:!text-[#171717]'
@@ -330,6 +332,7 @@ export default function Layout({ children }: LayoutProps) {
               </button>
               <Link
                 href="/notifications"
+                prefetch={false}
                 className="relative p-2 text-gray-500 hover:text-gray-700 transition-colors"
               >
                 <Bell className="h-5 w-5" />
@@ -341,6 +344,7 @@ export default function Layout({ children }: LayoutProps) {
               </Link>
               <Link
                 href="/settings/notifications"
+                prefetch={false}
                 className="p-2 text-gray-500 hover:text-gray-700 transition-colors"
                 title="Настройки уведомлений"
               >
@@ -432,6 +436,7 @@ export default function Layout({ children }: LayoutProps) {
                     {contact.lead && (
                       <Link
                         href={`/leads/${contact.lead.id}`}
+                        prefetch={false}
                         className="text-xs text-primary-600 hover:text-primary-700 mt-2 inline-block"
                       >
                         Открыть контакт →

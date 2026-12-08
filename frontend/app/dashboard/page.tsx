@@ -262,11 +262,11 @@ export default function DashboardPage() {
   const isCurrentMonth = selectedPeriod === getCurrentMonthInput()
   const periodLabel = isCurrentMonth ? 'Текущий месяц' : formatPeriodLabel(selectedPeriod)
 
-  const monthlyRevenue = useMemo(() => data?.currentMonth.revenueTotal ?? 0, [data?.currentMonth.revenueTotal])
-  const todayRevenue = useMemo(() => data?.currentMonth.todayRevenue ?? 0, [data?.currentMonth.todayRevenue])
+  const monthlyRevenue = useMemo(() => data?.currentMonth?.revenueTotal ?? 0, [data?.currentMonth?.revenueTotal])
+  const todayRevenue = useMemo(() => data?.currentMonth?.todayRevenue ?? 0, [data?.currentMonth?.todayRevenue])
   const todayOrdersCount = useMemo(
-    () => data?.currentMonth.todayOrdersCount ?? 0,
-    [data?.currentMonth.todayOrdersCount],
+    () => data?.currentMonth?.todayOrdersCount ?? 0,
+    [data?.currentMonth?.todayOrdersCount],
   )
 
   const plansForPeriod = plansByPeriod[selectedPeriod] ?? {}
@@ -286,7 +286,7 @@ export default function DashboardPage() {
 
   const managerRows = useMemo(() => {
     if (isIsolated) {
-      const source = data?.currentMonth.managerRevenue ?? []
+      const source = data?.currentMonth?.managerRevenue ?? []
       const selfName = currentUser
         ? `${currentUser.firstName} ${currentUser.lastName}`.trim()
         : 'Мои продажи'
@@ -316,7 +316,7 @@ export default function DashboardPage() {
       })
     }
 
-    const managerRevenueFromApi = data?.currentMonth.managerRevenue ?? []
+    const managerRevenueFromApi = data?.currentMonth?.managerRevenue ?? []
     const apiByManagerId = managerRevenueFromApi.reduce((acc, manager) => {
       acc[manager.managerId] = manager
       return acc
@@ -400,7 +400,7 @@ export default function DashboardPage() {
     }
 
     return merged
-  }, [data?.salesManagers, data?.currentMonth.managerRevenue, plansForPeriod, isIsolated, currentUser])
+  }, [data?.salesManagers, data?.currentMonth?.managerRevenue, plansForPeriod, isIsolated, currentUser])
 
   if (loading || currentUser === undefined) {
     return (
@@ -413,14 +413,14 @@ export default function DashboardPage() {
   }
 
   const extraStats = [
-    { title: 'Общее кол-во заказов', value: data?.currentMonth.ordersTotal ?? 0 },
-    { title: 'Средний чек', value: formatMoney(data?.currentMonth.averageCheck ?? 0) },
-    { title: 'Всего произведено единиц', value: data?.currentMonth.producedUnitsTotal ?? 0 },
-    { title: 'Общее кол-во лидов', value: data?.currentMonth.leadsTotal ?? 0 },
-    { title: 'Лиды с сайта', value: data?.currentMonth.leadsBySource.site ?? 0 },
-    { title: 'Лиды с Авито', value: data?.currentMonth.leadsBySource.avito ?? 0 },
-    { title: 'Лиды с обзвонов', value: data?.currentMonth.leadsBySource.calls ?? 0 },
-    { title: 'Лиды с проектных продаж', value: data?.currentMonth.leadsBySource.projectSales ?? 0 },
+    { title: 'Общее кол-во заказов', value: data?.currentMonth?.ordersTotal ?? 0 },
+    { title: 'Средний чек', value: formatMoney(data?.currentMonth?.averageCheck ?? 0) },
+    { title: 'Всего произведено единиц', value: data?.currentMonth?.producedUnitsTotal ?? 0 },
+    { title: 'Общее кол-во лидов', value: data?.currentMonth?.leadsTotal ?? 0 },
+    { title: 'Лиды с сайта', value: data?.currentMonth?.leadsBySource?.site ?? 0 },
+    { title: 'Лиды с Авито', value: data?.currentMonth?.leadsBySource?.avito ?? 0 },
+    { title: 'Лиды с обзвонов', value: data?.currentMonth?.leadsBySource?.calls ?? 0 },
+    { title: 'Лиды с проектных продаж', value: data?.currentMonth?.leadsBySource?.projectSales ?? 0 },
   ]
 
   const getCompletionClassName = (percent: number) => {

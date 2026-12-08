@@ -1,30 +1,32 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { auth } from '@/lib/auth'
 import { Mail, Lock, LogIn } from 'lucide-react'
 
 export default function LoginPage() {
-  const router = useRouter()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    const form = new FormData(e.currentTarget)
+    const nextEmail = String(form.get('email') || email).trim()
+    const nextPassword = String(form.get('password') || password)
+    setEmail(nextEmail)
+    setPassword(nextPassword)
     setError('')
     setLoading(true)
 
     try {
-      const response = await auth.login(email, password)
+      const response = await auth.login(nextEmail, nextPassword)
       localStorage.setItem('token', response.token)
       localStorage.setItem('user', JSON.stringify(response.user))
-      router.push('/dashboard')
+      window.location.assign('/dashboard')
     } catch (err: any) {
       setError(err.response?.data?.error || 'Ошибка входа')
-    } finally {
       setLoading(false)
     }
   }
@@ -52,9 +54,11 @@ export default function LoginPage() {
               <Mail className="absolute left-3 top-3 h-5 w-5 text-gray-400" />
               <input
                 id="email"
+                name="email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                autoComplete="username"
                 required
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 placeholder="your@email.com"
@@ -70,9 +74,11 @@ export default function LoginPage() {
               <Lock className="absolute left-3 top-3 h-5 w-5 text-gray-400" />
               <input
                 id="password"
+                name="password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
                 required
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 placeholder="••••••••"
