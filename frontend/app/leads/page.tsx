@@ -26,6 +26,7 @@ import {
   Loader2,
   X,
   MessageCircle,
+  FileText,
   ShoppingCart,
   UserX,
   CalendarRange,
@@ -1261,6 +1262,7 @@ export default function LeadsPage() {
     lead,
     showDate = false,
     onOpenNotes,
+    onCreateProposal,
     onOpenOrder,
     onNextContact,
     onCloseContact,
@@ -1271,6 +1273,7 @@ export default function LeadsPage() {
     lead: Lead
     showDate?: boolean
     onOpenNotes: () => void
+    onCreateProposal: () => void
     onOpenOrder: () => void
     onNextContact: () => void
     onCloseContact: () => void
@@ -1448,6 +1451,18 @@ export default function LeadsPage() {
             </button>
             <button
               type="button"
+              className={`${actionButtonBase} text-primary-700 hover:text-primary-800 dark:!text-[#EDC147]`}
+              onClick={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+                onCreateProposal()
+              }}
+            >
+              <FileText className="h-4 w-4" />
+              Сформировать КП
+            </button>
+            <button
+              type="button"
               className={`${actionButtonBase} text-emerald-600 hover:text-emerald-700`}
               onClick={(e) => {
                 e.preventDefault()
@@ -1502,7 +1517,18 @@ export default function LeadsPage() {
                   : 'Управление контактами, быстрые заметки и перевод в заказы'}
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setProposalLead(null)
+                setProposalOpen(true)
+              }}
+              className="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-primary-700"
+            >
+              <FileText className="h-5 w-5" />
+              <span>Сформировать КП</span>
+            </button>
             <button
               type="button"
               onClick={() => setShowCalendar(true)}
@@ -2067,6 +2093,10 @@ export default function LeadsPage() {
                       lead={lead}
                       showDeleteButton={canHardDeleteLead(currentUser)}
                       onOpenNotes={() => openLeadModal(lead, 'notes')}
+                      onCreateProposal={() => {
+                        setProposalLead(lead)
+                        setProposalOpen(true)
+                      }}
                       onOpenOrder={() => openLeadModal(lead, 'order')}
                       onNextContact={() => openLeadModal(lead, 'nextContact')}
                       onCloseContact={() => openLeadModal(lead, 'close')}
@@ -2108,6 +2138,10 @@ export default function LeadsPage() {
                       variant="compact"
                       showDeleteButton={canHardDeleteLead(currentUser)}
                       onOpenNotes={() => openLeadModal(lead, 'notes')}
+                      onCreateProposal={() => {
+                        setProposalLead(lead)
+                        setProposalOpen(true)
+                      }}
                       onOpenOrder={() => openLeadModal(lead, 'order')}
                       onNextContact={() => openLeadModal(lead, 'nextContact')}
                       onCloseContact={() => openLeadModal(lead, 'close')}
