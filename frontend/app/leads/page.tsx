@@ -26,6 +26,7 @@ import {
   Loader2,
   X,
   MessageCircle,
+  FileText,
   ShoppingCart,
   UserX,
   CalendarRange,
@@ -45,6 +46,7 @@ interface Lead {
     name: string
     phone: string
     company?: string | null
+    organization?: string | null
   }
   manager: {
     id: string
@@ -820,6 +822,9 @@ export default function LeadsPage() {
       if (lead.client?.company) {
         params.set('clientBrand', lead.client.company)
       }
+      if (lead.client?.organization) {
+        params.set('clientOrganization', lead.client.organization)
+      }
       if (lead.source) {
         params.set('source', lead.source)
       }
@@ -1257,6 +1262,7 @@ export default function LeadsPage() {
     lead,
     showDate = false,
     onOpenNotes,
+    onCreateProposal,
     onOpenOrder,
     onNextContact,
     onCloseContact,
@@ -1267,6 +1273,7 @@ export default function LeadsPage() {
     lead: Lead
     showDate?: boolean
     onOpenNotes: () => void
+    onCreateProposal: () => void
     onOpenOrder: () => void
     onNextContact: () => void
     onCloseContact: () => void
@@ -1288,10 +1295,10 @@ export default function LeadsPage() {
     const cardClass =
       cardVariant === 'compact'
         ? `group relative block overflow-hidden rounded-xl border px-4 py-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
-            isOverdue ? 'border-red-200 bg-red-50/70 hover:border-red-300' : 'border-gray-200 bg-white hover:border-primary-200'
+            isOverdue ? 'border-red-200 bg-red-50/70 hover:border-red-300 dark:border-l-4 dark:border-[#333333] dark:border-l-red-500 dark:bg-[#202124]' : 'border-gray-200 bg-white hover:border-primary-200 dark:border-l-4 dark:border-[#333333] dark:border-l-emerald-500 dark:bg-[#202124]'
           }`
         : `group relative block overflow-hidden rounded-2xl border px-5 py-6 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg ${
-            isOverdue ? 'border-red-200 bg-red-50/70 hover:border-red-300' : 'border-gray-200 bg-white hover:border-primary-200'
+            isOverdue ? 'border-red-200 bg-red-50/70 hover:border-red-300 dark:border-l-4 dark:border-[#333333] dark:border-l-red-500 dark:bg-[#202124]' : 'border-gray-200 bg-white hover:border-primary-200 dark:border-l-4 dark:border-[#333333] dark:border-l-emerald-500 dark:bg-[#202124]'
           }`
     const accentBarClass =
       cardVariant === 'compact'
@@ -1356,8 +1363,8 @@ export default function LeadsPage() {
           }
         }}
       >
-        <div aria-hidden className={accentBarClass} />
-        <div aria-hidden className={haloClass} />
+        <div aria-hidden className={`${accentBarClass} dark:hidden`} />
+        <div aria-hidden className={`${haloClass} dark:hidden`} />
         {showDeleteButton ? (
           <button
             type="button"
@@ -1444,6 +1451,18 @@ export default function LeadsPage() {
             </button>
             <button
               type="button"
+              className={`${actionButtonBase} text-primary-700 hover:text-primary-800 dark:!text-[#EDC147]`}
+              onClick={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+                onCreateProposal()
+              }}
+            >
+              <FileText className="h-4 w-4" />
+              Сформировать КП
+            </button>
+            <button
+              type="button"
               className={`${actionButtonBase} text-emerald-600 hover:text-emerald-700`}
               onClick={(e) => {
                 e.preventDefault()
@@ -1456,7 +1475,7 @@ export default function LeadsPage() {
             </button>
             <button
               type="button"
-              className={`${actionButtonBase} text-violet-600 hover:text-violet-700`}
+              className={`${actionButtonBase} text-violet-600 hover:text-violet-700 dark:rounded-lg dark:border dark:!border-violet-400 dark:!bg-transparent dark:!text-violet-300 dark:hover:!bg-violet-400/10`}
               onClick={(e) => {
                 e.preventDefault()
                 e.stopPropagation()
@@ -1498,7 +1517,18 @@ export default function LeadsPage() {
                   : 'Управление контактами, быстрые заметки и перевод в заказы'}
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setProposalLead(null)
+                setProposalOpen(true)
+              }}
+              className="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-primary-700"
+            >
+              <FileText className="h-5 w-5" />
+              <span>Сформировать КП</span>
+            </button>
             <button
               type="button"
               onClick={() => setShowCalendar(true)}
@@ -1642,21 +1672,21 @@ export default function LeadsPage() {
         ) : null}
 
         {showNewLeadForm ? (
-          <div className="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-xl shadow-primary-900/5 ring-1 ring-black/5">
-            <div className="relative border-b border-gray-200 bg-gradient-to-r from-primary-600/10 via-primary-500/10 to-transparent px-6 py-4">
-              <div className="absolute inset-y-4 right-6 hidden rounded-2xl bg-primary-500/[0.12] blur-2xl lg:block" />
+          <div className="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-xl shadow-primary-900/5 ring-1 ring-black/5 dark:!border-[#333333] dark:!bg-[#171717] dark:shadow-none dark:ring-0">
+            <div className="relative border-b border-gray-200 bg-gradient-to-r from-primary-600/10 via-primary-500/10 to-transparent px-6 py-4 dark:!border-[#333333] dark:!bg-[#202124] dark:bg-none">
+              <div className="absolute inset-y-4 right-6 hidden rounded-2xl bg-primary-500/[0.12] blur-2xl lg:block dark:!hidden" />
               <div className="relative">
-                <span className="inline-flex items-center gap-2 rounded-full bg-white/85 px-3 py-1 text-xs font-semibold uppercase tracking-[0.12em] text-primary-600 shadow-sm">
+                <span className="inline-flex items-center gap-2 rounded-full bg-white/85 px-3 py-1 text-xs font-semibold uppercase tracking-[0.12em] text-primary-600 shadow-sm dark:!border dark:!border-[#EDC147] dark:!bg-transparent dark:!text-[#EDC147] dark:shadow-none">
                   Быстрый лид
                 </span>
               </div>
             </div>
 
-            <div className="relative bg-gray-50/60 px-8 py-8">
+            <div className="relative bg-gray-50/60 px-8 py-8 dark:!bg-[#171717]">
               <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary-400/30 to-transparent" />
               <form onSubmit={handleCreateLead} className="space-y-8">
                 <div className="grid gap-8 lg:grid-cols-2">
-                  <section className="space-y-6 rounded-2xl border border-white/80 bg-white/90 p-6 shadow-sm shadow-primary-100">
+                  <section className="space-y-6 rounded-2xl border border-white/80 bg-white/90 p-6 shadow-sm shadow-primary-100 dark:!border-[#333333] dark:!bg-[#202124] dark:shadow-none">
                     <header className="space-y-1">
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <h3 className="text-xs font-semibold uppercase tracking-[0.24em] text-gray-400">
@@ -1665,7 +1695,7 @@ export default function LeadsPage() {
                         <button
                           type="button"
                           onClick={() => setShowClientSelect((prev) => !prev)}
-                          className="inline-flex items-center gap-2 rounded-full border border-primary-200 bg-primary-50 px-3 py-1.5 text-xs font-semibold text-primary-700 transition hover:bg-primary-100"
+                          className="inline-flex items-center gap-2 rounded-full border border-primary-200 bg-primary-50 px-3 py-1.5 text-xs font-semibold text-primary-700 transition hover:bg-primary-100 dark:!border-[#EDC147] dark:!bg-transparent dark:!text-[#EDC147] dark:hover:!bg-[#EDC147]/10"
                         >
                           Постоянный клиент
                         </button>
@@ -1851,7 +1881,7 @@ export default function LeadsPage() {
                     </div>
                   </section>
 
-                  <section className="space-y-6 rounded-2xl border border-white/80 bg-white/90 p-6 shadow-sm shadow-primary-100">
+                  <section className="space-y-6 rounded-2xl border border-white/80 bg-white/90 p-6 shadow-sm shadow-primary-100 dark:!border-[#333333] dark:!bg-[#202124] dark:shadow-none">
                     <header className="space-y-1">
                       <h3 className="text-xs font-semibold uppercase tracking-[0.24em] text-gray-400">
                         Детали лида
@@ -1972,7 +2002,7 @@ export default function LeadsPage() {
                           notes: '',
                         })
                       }}
-                      className="inline-flex items-center justify-center rounded-xl border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50"
+                      className="inline-flex items-center justify-center rounded-xl border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 dark:!border-[#3f3f3f] dark:!bg-transparent dark:!text-[#f3f4f6] dark:hover:!bg-[#292929]"
                     >
                       Отмена
                     </button>
@@ -2063,6 +2093,10 @@ export default function LeadsPage() {
                       lead={lead}
                       showDeleteButton={canHardDeleteLead(currentUser)}
                       onOpenNotes={() => openLeadModal(lead, 'notes')}
+                      onCreateProposal={() => {
+                        setProposalLead(lead)
+                        setProposalOpen(true)
+                      }}
                       onOpenOrder={() => openLeadModal(lead, 'order')}
                       onNextContact={() => openLeadModal(lead, 'nextContact')}
                       onCloseContact={() => openLeadModal(lead, 'close')}
@@ -2104,6 +2138,10 @@ export default function LeadsPage() {
                       variant="compact"
                       showDeleteButton={canHardDeleteLead(currentUser)}
                       onOpenNotes={() => openLeadModal(lead, 'notes')}
+                      onCreateProposal={() => {
+                        setProposalLead(lead)
+                        setProposalOpen(true)
+                      }}
                       onOpenOrder={() => openLeadModal(lead, 'order')}
                       onNextContact={() => openLeadModal(lead, 'nextContact')}
                       onCloseContact={() => openLeadModal(lead, 'close')}

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { useRouter, usePathname } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { auth, User } from '@/lib/auth'
 import {
@@ -12,6 +12,8 @@ import {
   ClipboardList,
   Settings,
   Bell,
+  Sun,
+  Moon,
   LogOut,
   Menu,
   X,
@@ -28,12 +30,12 @@ interface LayoutProps {
 }
 
 export default function Layout({ children }: LayoutProps) {
-  const router = useRouter()
   const pathname = usePathname()
   const [user, setUser] = useState<User | null>(null)
   const [initializing, setInitializing] = useState(true)
   const [authSlow, setAuthSlow] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [darkTheme, setDarkTheme] = useState(false)
   const [notifications, setNotifications] = useState<any[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [showTodayContactsModal, setShowTodayContactsModal] = useState(false)
@@ -45,17 +47,15 @@ export default function Layout({ children }: LayoutProps) {
       try {
         const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null
         if (!token) {
-          router.replace('/login')
+          window.location.replace('/login')
           return
         }
         const userData = await auth.getCurrentUser()
         setUser(userData)
       } catch (error) {
-        // Не вызываем logout здесь, чтобы избежать бесконечного цикла
-        // Просто перенаправляем на страницу входа
         localStorage.removeItem('token')
         localStorage.removeItem('user')
-        router.replace('/login')
+        window.location.replace('/login')
       } finally {
         setInitializing(false)
       }
@@ -66,10 +66,18 @@ export default function Layout({ children }: LayoutProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Force light theme only (no toggle)
   useEffect(() => {
-    document.documentElement.classList.remove('dark')
+    const saved = localStorage.getItem('crm-theme') === 'dark'
+    document.documentElement.classList.toggle('dark', saved)
+    setDarkTheme(saved)
   }, [])
+
+  const toggleTheme = () => {
+    const next = !document.documentElement.classList.contains('dark')
+    document.documentElement.classList.toggle('dark', next)
+    localStorage.setItem('crm-theme', next ? 'dark' : 'light')
+    setDarkTheme(next)
+  }
 
   useEffect(() => {
     // Загрузка уведомлений
@@ -208,24 +216,30 @@ export default function Layout({ children }: LayoutProps) {
     menuItems.push({ href: '/admin', label: 'Админ-панель', icon: Settings })
   }
 
-  const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/')
+  const isActive = (href: string) => {
+    if (href === '/orders') {
+      return pathname === '/orders' || (pathname.startsWith('/orders/') && !pathname.startsWith('/orders/accounting'))
+    }
+    return pathname === href || pathname.startsWith(`${href}/`)
+  }
 
   return (
-    <div className="app-shell flex min-h-0 bg-gray-50">
+    <div className={`app-shell flex min-h-0 bg-gray-50 ${sidebarOpen ? 'app-nav-open' : ''}`}>
       {/* Sidebar */}
       <aside
-        className={`fixed left-0 top-0 z-50 h-dvh w-64 transform bg-white shadow-lg md:static md:h-auto md:max-h-none ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+        className={`fixed left-0 top-0 z-50 h-[100svh] w-64 transform border-r border-transparent bg-white shadow-lg dark:!border-[#333333] dark:!bg-[#171717] dark:shadow-none md:static md:h-auto md:max-h-none ${
+          sidebarOpen ? 'translate-x-0' : 'pointer-events-none -translate-x-full md:pointer-events-auto md:translate-x-0'
         } transition-transform duration-300 ease-in-out`}
       >
         <div className="flex h-full flex-col pb-[env(safe-area-inset-bottom)]">
           {/* Logo */}
-          <div className="flex items-center justify-center border-b border-gray-200 relative" style={{ height: '60px' }}>
+          <div className="relative flex items-center justify-center border-b border-gray-200 dark:justify-start dark:border-[#333333] dark:px-5" style={{ height: '60px' }}>
             <Link 
-              href="/dashboard" 
+              href="/dashboard"
+              prefetch={false}
               className="hover:opacity-80 transition-opacity whitespace-nowrap"
             >
-              <span className="text-lg md:text-xl lg:text-2xl font-bold text-gray-700 tracking-tight">
+              <span className="text-lg font-bold tracking-tight text-gray-700 dark:!text-[#EDC147] md:text-xl">
                 BIRKA MARKET
               </span>
             </Link>
@@ -246,10 +260,11 @@ export default function Layout({ children }: LayoutProps) {
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+                      prefetch={false}
+                      className={`flex items-center gap-3 rounded-lg px-4 py-3 transition-colors ${
                         isActive(item.href)
-                          ? 'bg-primary-50 text-primary-600 font-medium'
-                          : 'text-gray-700 hover:bg-gray-100'
+                          ? 'bg-primary-50 font-medium text-primary-600 dark:!bg-[#EDC147] dark:!text-[#171717]'
+                          : 'text-gray-700 hover:bg-gray-100 dark:text-[#d4d4d4] dark:hover:bg-[#292929]'
                       }`}
                       onClick={() => setSidebarOpen(false)}
                     >
@@ -263,10 +278,10 @@ export default function Layout({ children }: LayoutProps) {
           </nav>
 
           {/* User info */}
-          <div className="p-4 border-t">
+          <div className="border-t p-4 dark:border-[#333333]">
             <div className="flex items-center gap-3 mb-3">
-              <div className="h-10 w-10 rounded-full bg-primary-100 flex items-center justify-center">
-                <span className="text-primary-600 font-semibold">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-100 dark:!bg-[#EDC147]">
+                <span className="font-semibold text-primary-600 dark:!text-[#171717]">
                   {user.firstName[0]}{user.lastName[0]}
                 </span>
               </div>
@@ -289,9 +304,9 @@ export default function Layout({ children }: LayoutProps) {
       </aside>
 
       {/* Main content */}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="app-main flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {/* Top bar */}
-        <header className="shrink-0 border-b border-gray-200 bg-white pt-[env(safe-area-inset-top)] shadow-sm">
+        <header className="app-header shrink-0 border-b border-gray-200 bg-white pt-[env(safe-area-inset-top)] shadow-sm dark:!border-[#333333] dark:!bg-[#171717] dark:shadow-none">
           <div className="flex items-center justify-between px-4 py-3">
             <button
               onClick={() => setSidebarOpen(true)}
@@ -301,9 +316,20 @@ export default function Layout({ children }: LayoutProps) {
               <Menu className="h-6 w-6" />
             </button>
             <div className="flex-1"></div>
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 sm:gap-4">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 dark:!text-[#EDC147] dark:hover:bg-[#292929]"
+                title={darkTheme ? 'Светлая тема' : 'Тёмная тема'}
+                aria-label={darkTheme ? 'Включить светлую тему' : 'Включить тёмную тему'}
+              >
+                <Sun className="h-5 w-5 dark:hidden" />
+                <Moon className="hidden h-5 w-5 dark:block" />
+              </button>
               <Link
                 href="/notifications"
+                prefetch={false}
                 className="relative p-2 text-gray-500 hover:text-gray-700 transition-colors"
               >
                 <Bell className="h-5 w-5" />
@@ -315,6 +341,7 @@ export default function Layout({ children }: LayoutProps) {
               </Link>
               <Link
                 href="/settings/notifications"
+                prefetch={false}
                 className="p-2 text-gray-500 hover:text-gray-700 transition-colors"
                 title="Настройки уведомлений"
               >
@@ -406,6 +433,7 @@ export default function Layout({ children }: LayoutProps) {
                     {contact.lead && (
                       <Link
                         href={`/leads/${contact.lead.id}`}
+                        prefetch={false}
                         className="text-xs text-primary-600 hover:text-primary-700 mt-2 inline-block"
                       >
                         Открыть контакт →

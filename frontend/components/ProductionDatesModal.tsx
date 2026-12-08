@@ -16,6 +16,7 @@ interface OrderItem {
 interface Order {
   id: string
   orderNumber: string
+  brand?: string | null
   client: {
     name: string
     company?: string | null
@@ -175,10 +176,10 @@ export default function ProductionDatesModal({
                   <p className="text-sm text-gray-500 mb-1">Клиент</p>
                   <p className="font-semibold text-gray-900">{order.client.name}</p>
                 </div>
-                {order.client.company && (
+                {(order.brand || order.client.company) && (
                   <div className="flex-1">
-                    <p className="text-sm text-gray-500 mb-1">Компания</p>
-                    <p className="font-semibold text-gray-900">{order.client.company}</p>
+                    <p className="text-sm text-gray-500 mb-1">Бренд</p>
+                    <p className="font-semibold text-gray-900">{order.brand || order.client.company}</p>
                   </div>
                 )}
               </div>

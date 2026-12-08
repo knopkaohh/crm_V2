@@ -222,7 +222,7 @@ const confirmAndDeleteClosedContact = async (
           </div>
         </div>
 
-        <div className="rounded-lg border bg-white p-4 shadow">
+        <div className="rounded-lg border border-gray-200 bg-white p-4 shadow dark:!border-transparent dark:shadow-none">
           <div className="flex flex-col gap-3 md:flex-row md:items-center">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-3 h-5 w-5 text-gray-400" />
@@ -274,7 +274,7 @@ const confirmAndDeleteClosedContact = async (
               <div className="h-12 w-12 animate-spin rounded-full border-4 border-primary-100 border-t-primary-500" />
             </div>
           ) : (
-            <div className="overflow-hidden rounded-lg border bg-white shadow">
+            <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow dark:!border-transparent dark:shadow-none">
               <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50">
@@ -384,7 +384,7 @@ const confirmAndDeleteClosedContact = async (
                   </p>
                 </div>
               ) : (
-                <div className="overflow-hidden rounded-lg border bg-white shadow">
+                <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow dark:!border-transparent dark:shadow-none">
                   <div className="overflow-x-auto">
                     <table className="min-w-full divide-y divide-gray-200">
                       <thead className="bg-gray-50">

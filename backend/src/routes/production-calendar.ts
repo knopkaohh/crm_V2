@@ -69,6 +69,7 @@ router.get('/', authenticate, async (req: AuthRequest, res) => {
             id: true,
             orderNumber: true,
             status: true,
+            brand: true,
             client: {
               select: {
                 id: true,
@@ -146,6 +147,7 @@ router.get('/day/:date', authenticate, async (req: AuthRequest, res) => {
             id: true,
             orderNumber: true,
             status: true,
+            brand: true,
             client: {
               select: {
                 id: true,

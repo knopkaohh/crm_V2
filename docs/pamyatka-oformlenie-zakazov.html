@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<title>Памятка: как вести заказы в CRM</title>
+<style>
+  @font-face { font-family: Inter; src: url("file:///usr/share/fonts/truetype/macos/Inter-Regular.ttf"); font-weight: 400; }
+  @font-face { font-family: Inter; src: url("file:///usr/share/fonts/truetype/macos/Inter-Bold.ttf"); font-weight: 700; }
+  @page { size: A4 landscape; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: Inter, "Noto Sans", sans-serif; color: #0f172a; }
+  .slide {
+    width: 297mm;
+    height: 210mm;
+    page-break-after: always;
+    overflow: hidden;
+    position: relative;
+    background: #f7fafc;
+    padding: 14mm 16mm 12mm;
+  }
+  .slide:last-child { page-break-after: auto; }
+  .kicker { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #0284c7; font-weight: 700; }
+  h1 { margin: 6px 0 8px; font-size: 34px; line-height: 1.15; }
+  h2 { margin: 4px 0 8px; font-size: 28px; line-height: 1.15; }
+  p { margin: 0 0 8px; font-size: 14px; line-height: 1.45; color: #334155; }
+  .foot { position: absolute; left: 16mm; right: 16mm; bottom: 7mm; display: flex; justify-content: space-between; font-size: 11px; color: #64748b; }
+  .grid { display: grid; grid-template-columns: 1.05fr 1.15fr; gap: 14mm; height: 158mm; }
+  .screen {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+    padding: 14px 16px;
+    height: 100%;
+  }
+  .screen h3 { margin: 0 0 10px; font-size: 15px; }
+  .label { font-size: 11px; color: #64748b; margin: 8px 0 3px; font-weight: 700; }
+  .field, .select, .area {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+    padding: 7px 10px;
+    font-size: 13px;
+    color: #0f172a;
+  }
+  .select { color: #0369a1; }
+  .area { min-height: 52px; color: #334155; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn {
+    display: inline-block;
+    background: #0284c7;
+    color: #fff;
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .btn.ghost { background: #fff; color: #0369a1; border: 1px solid #bae6fd; }
+  .btn.green { background: #059669; }
+  .btn.gold { background: #edc147; color: #1f2937; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .chip { background: #f1f5f9; border-radius: 999px; padding: 4px 8px; font-size: 11px; color: #334155; }
+  .chip.on { background: #e0f2fe; color: #075985; font-weight: 700; }
+  ol, ul { margin: 6px 0 0; padding-left: 18px; }
+  li { margin: 0 0 6px; font-size: 14px; line-height: 1.4; color: #1e293b; }
+  .note { background: #fff7d6; border-radius: 10px; padding: 8px 10px; font-size: 13px; color: #713f12; margin-top: 8px; }
+  .cols { display: flex; gap: 6px; }
+  .col { flex: 1; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px; min-height: 118px; }
+  .col b { display: block; font-size: 11px; margin-bottom: 6px; }
+  .card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px; font-size: 11px; margin-bottom: 6px; }
+  .card strong { display: block; font-size: 12px; }
+  .cover {
+    background: linear-gradient(135deg, #0c4a6e 0%, #0284c7 55%, #38bdf8 100%);
+    color: white;
+  }
+  .cover h1 { font-size: 46px; color: white; max-width: 220mm; }
+  .cover p { color: #e0f2fe; font-size: 18px; max-width: 190mm; }
+  .badge { display: inline-block; background: #edc147; color: #1f2937; font-weight: 700; border-radius: 999px; padding: 4px 10px; font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; background: white; border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e2e8f0; }
+  th { background: #f1f5f9; font-size: 11px; color: #475569; }
+  .ok { color: #047857; font-weight: 700; }
+  .bad { color: #b91c1c; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<section class="slide cover">
+  <div class="badge">Birka Market · CRM</div>
+  <h1>Как оформлять заказы, образцы и просчёты</h1>
+  <p>Памятка для менеджеров. Заполняем одинаково, чтобы в учёте не путались источник, бренд и организация.</p>
+  <div style="margin-top: 28px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; max-width: 250mm;">
+    <div style="background: rgba(255,255,255,.12); border-radius: 14px; padding: 14px;">
+      <div style="font-size: 22px; font-weight: 700;">1</div>
+      <div>Новый заказ</div>
+    </div>
+    <div style="background: rgba(255,255,255,.12); border-radius: 14px; padding: 14px;">
+      <div style="font-size: 22px; font-weight: 700;">2</div>
+      <div>Повторный заказ</div>
+    </div>
+    <div style="background: rgba(255,255,255,.12); border-radius: 14px; padding: 14px;">
+      <div style="font-size: 22px; font-weight: 700;">3</div>
+      <div>Образцы</div>
+    </div>
+    <div style="background: rgba(255,255,255,.12); border-radius: 14px; padding: 14px;">
+      <div style="font-size: 22px; font-weight: 700;">4</div>
+      <div>Индивидуальный просчёт</div>
+    </div>
+  </div>
+  <div class="foot" style="color: #bae6fd;">Для внутреннего обучения менеджеров</div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Сначала правило</div>
+  <h2>Один заказ — один бренд. Организация общая.</h2>
+  <div class="grid">
+    <div>
+      <p>У клиента может быть одна организация и несколько брендов. Например, организация «ИП Ермакова», а заказы идут то как ZAALI, то как New Look.</p>
+      <ul>
+        <li><b>Имя и фамилия</b> — одно поле, как в карточке клиента.</li>
+        <li><b>Организация</b> — юрлицо. Его видно внутри заказа.</li>
+        <li><b>Бренд</b> — название именно этого заказа. Его видно на карточке воронки и в учёте.</li>
+      </ul>
+      <div class="note">Новый бренд пишется только в новый заказ. Старый заказ своё название не меняет.</div>
+    </div>
+    <div class="screen">
+      <h3>Что видит технолог и что видит отчёт</h3>
+      <div class="card"><span class="label">На мини-карточке и в учёте</span><strong>ZAALI</strong>бренд заказа</div>
+      <div class="card"><span class="label">Внутри карточки заказа</span><strong>ИП Ермакова</strong>организация</div>
+      <div class="card"><span class="label">Следующий заказ того же клиента</span><strong>New Look</strong>другой бренд, та же организация</div>
+      <p style="margin-top: 12px;">В отчёте колонка «Бренд» берётся из заказа, а не переписывается из карточки клиента.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Памятка CRM</span><span>2</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Новый заказ</div>
+  <h2>Заказы → Новый заказ</h2>
+  <div class="grid">
+    <div>
+      <ol>
+        <li>Если клиент уже есть, в поиске напишите имя, телефон или бренд. Ищем по всей базе, не только по последним.</li>
+        <li>Если клиента нет, заполните поля ниже. Имя и фамилия — вместе.</li>
+        <li>Организацию и бренд заполните отдельно.</li>
+        <li>Источник выберите из списка. Для нового клиента это Avito, Сайт, Выставка и так далее.</li>
+        <li>Позицию выберите из списка материалов. Размер пишите как <b>20х60мм</b>. Сумма — итог по строке, не цена за штуку.</li>
+        <li>В описании напишите, что должен понять технолог.</li>
+      </ol>
+    </div>
+    <div class="screen">
+      <h3>Новый заказ</h3>
+      <div class="label">Поиск клиента</div>
+      <div class="field">наталья · или ZAALI · или телефон</div>
+      <div class="row">
+        <div><div class="label">Имя и фамилия</div><div class="field">Наталья Ермакова</div></div>
+        <div><div class="label">Телефон</div><div class="field">+7 977 369 69 51</div></div>
+      </div>
+      <div class="row">
+        <div><div class="label">Организация</div><div class="field">ИП Ермакова</div></div>
+        <div><div class="label">Бренд</div><div class="field">ZAALI</div></div>
+      </div>
+      <div class="row">
+        <div><div class="label">Позиция</div><div class="select">Сатин премиум ▾</div></div>
+        <div><div class="label">Размер</div><div class="field">20х60мм</div></div>
+      </div>
+      <div class="label">Описание заказа</div>
+      <div class="area">Белая основа, чёрная печать, логотип во вложении. Чат с клиентом пришлём после оформления.</div>
+      <div style="margin-top: 10px;"><span class="btn">Создать заказ</span></div>
+    </div>
+  </div>
+  <div class="foot"><span>Памятка CRM</span><span>3</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">После оформления</div>
+  <h2>Взять в работу, ТЗ и чат с клиентом</h2>
+  <div class="grid">
+    <div>
+      <ol>
+        <li>На карточке в колонке «Новый заказ» нажмите <b>Взять в работу</b>.</li>
+        <li>Откройте заказ и нажмите <b>Отправить в производство</b>. Это ТЗ: цвет основы, печать, резка и остальные параметры позиции. Технолог читает их, а не свободный текст «название».</li>
+        <li>Заказ переходит в <b>Разработка макетов</b>.</li>
+        <li>Там же на карточке укажите чат: <b>Telegram</b> или <b>MAX</b>, и вставьте ссылку или название чата. Без чата технолог не видит, где согласовывать макет.</li>
+        <li>Когда макет готов, нажмите <b>Отправить на согласование</b>.</li>
+      </ol>
+      <div class="note">Чат и описание можно поправить позже: откройте заказ → Редактировать.</div>
+    </div>
+    <div class="screen">
+      <h3>Карточка в колонке «Разработка макетов»</h3>
+      <div class="card">
+        <strong>AF-0750</strong>
+        Наталья Ермакова<br />
+        <b>ZAALI</b>
+      </div>
+      <div class="label">Чат макетов</div>
+      <div class="row">
+        <div class="btn ghost" style="text-align:center;">MAX</div>
+        <div class="btn" style="text-align:center;">Telegram</div>
+      </div>
+      <div class="label">Ссылка на чат</div>
+      <div class="field">https://t.me/+chat</div>
+      <div style="margin-top: 12px;" class="btn green">Отправить на согласование</div>
+      <p style="margin-top: 12px;">В описании заказа оставьте то, чего нет в параметрах: пожелания клиента, ссылку на референс, срок.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Памятка CRM</span><span>4</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Воронка</div>
+  <h2>Заказ идёт слева направо одними и теми же кнопками</h2>
+  <div class="cols" style="margin-top: 8px;">
+    <div class="col"><b>Новый заказ</b><div class="card"><strong>AF-0750</strong>ZAALI<div class="btn" style="margin-top:6px;">Взять в работу</div></div></div>
+    <div class="col"><b>Разработка макетов</b><div class="card"><strong>AF-0750</strong>чат Telegram<div class="btn" style="margin-top:6px;">На согласование</div></div></div>
+    <div class="col"><b>Макеты на согласовании</b><div class="card"><strong>AF-0750</strong><div class="btn green" style="margin-top:6px;">Макет согласован</div><div class="chip" style="margin-top:6px;">Внести правки</div></div></div>
+    <div class="col"><b>Готовы к запуску</b><div class="card"><strong>AF-0750</strong><div class="btn" style="margin-top:6px; background:#7c3aed;">Заказ запущен</div></div></div>
+    <div class="col"><b>В производстве</b><div class="card"><strong>Сатин · x2000</strong><div class="btn green" style="margin-top:6px;">Готов</div></div></div>
+    <div class="col"><b>Заказ готов</b><div class="card"><strong>AF-0750</strong>после этого отмечаем доставку</div></div>
+  </div>
+  <ul style="margin-top: 14px;">
+    <li>На телефоне вместо перетаскивания карточки есть список этапов. Кнопки те же.</li>
+    <li>Комментарий к макету и файлы — внутри заказа, в блоке «Комментарии к заказу/макету» и «Файлы макета».</li>
+    <li>«Внести правки» возвращает карточку в разработку. Чат при этом не стирается.</li>
+  </ul>
+  <div class="foot"><span>Памятка CRM</span><span>5</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Повторный заказ</div>
+  <h2>Две двери, одна и та же форма</h2>
+  <div class="grid">
+    <div>
+      <p>Повторный заказ можно начать откуда удобнее. Форма и правила одни.</p>
+      <ol>
+        <li><b>Клиенты → карточка → Заказ.</b> Имя, телефон, организация и бренд уже подставлены.</li>
+        <li><b>Заказы → Новый заказ → поиск.</b> Напишите имя, телефон или бренд и выберите клиента.</li>
+      </ol>
+      <p>Источник в обоих случаях: <b>Постоянный клиент</b>. В отчёте больше не будет рядом «Постоянные клиенты» и «Постоянный клиент».</p>
+      <div class="note">Если этот заказ под другим брендом, поменяйте только поле «Бренд». Организацию оставьте. Старые заказы не переименуются.</div>
+    </div>
+    <div class="screen">
+      <h3>Учёт заказов, как должно быть</h3>
+      <table>
+        <tr><th>Номер</th><th>Источник</th><th>Бренд</th></tr>
+        <tr><td>AF-0750</td><td class="ok">Постоянный клиент</td><td>Zaali</td></tr>
+        <tr><td>AF-0751</td><td class="ok">Постоянный клиент</td><td>Friend function</td></tr>
+      </table>
+      <p style="margin-top: 12px;">Раньше кнопка «Заказ» в карточке клиента писала «Постоянные клиенты», а поиск в заказах — «Постоянный клиент». Теперь оба пути пишут одно и то же. Старые строки в базе тоже приводятся к «Постоянный клиент».</p>
+    </div>
+  </div>
+  <div class="foot"><span>Памятка CRM</span><span>6</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Образцы</div>
+  <h2>Та же воронка, отдельная полка</h2>
+  <div class="grid">
+    <div>
+      <ol>
+        <li>На вкладке «Заказы» переключите <b>Заказы / Образцы</b>.</li>
+        <li>Нажмите <b>Новый образец</b>. Форма та же: можно выбрать существующего клиента, организация и бренд заполняются так же.</li>
+        <li>Дальше те же этапы: взять в работу, ТЗ, чат, согласование, производство.</li>
+        <li>В учёте заказов тот же переключатель <b>Образцы</b> показывает только их. В обычный учёт заказов они не смешиваются.</li>
+      </ol>
+      <div class="note">Образец — это не урезанная карточка. Источник, бренд и позиции заполняем так же внимательно, как у заказа.</div>
+    </div>
+    <div class="screen">
+      <h3>Заказы</h3>
+      <div class="chips">
+        <span class="chip">Заказы</span>
+        <span class="chip on">Образцы</span>
+      </div>
+      <div style="margin-top: 12px;" class="btn">+ Новый образец</div>
+      <div class="card" style="margin-top: 14px;">
+        <strong>Новый образец</strong>
+        Имя и фамилия, организация, бренд, позиция из списка, описание.
+      </div>
+      <div class="card">
+        <strong>Учёт заказов → Образцы</strong>
+        Здесь сводка только по образцам: номер, дата, кто продал, бренд, сумма.
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Памятка CRM</span><span>7</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Индивидуальный просчёт</div>
+  <h2>Это ещё не заказ. Сначала цена.</h2>
+  <div class="grid">
+    <div>
+      <p>Кнопка <b>Индивидуальный просчет</b> стоит слева от «Новый заказ». Красный кружок — сколько новых просчётов ждёт технолога.</p>
+      <ol>
+        <li>Новый просчет: название позиции, количество, ТЗ своими словами и файлы, если есть.</li>
+        <li>Кнопка «+ позицию», если позиций несколько. Файлов можно до 15.</li>
+        <li>Колонки: Новые просчеты → На просчете → Готово → Отклонено.</li>
+        <li>В «Готово» карточка попадает только после того, как в окне указана стоимость каждой позиции.</li>
+        <li>Когда клиент согласен, оформляйте обычный заказ или образец. Просчёт сам заказом не становится.</li>
+      </ol>
+    </div>
+    <div class="screen">
+      <h3>Новый просчет</h3>
+      <div class="label">Название позиции</div>
+      <div class="field">Жаккардовая бирка</div>
+      <div class="row">
+        <div><div class="label">Количество</div><div class="field">1000</div></div>
+        <div><div class="label">Файлы</div><div class="field">логотип.pdf</div></div>
+      </div>
+      <div class="label">ТЗ</div>
+      <div class="area">Жаккард, 25х30 мм, чёрный фон, белый логотип. Нужна цена за 1000 и за 3000.</div>
+      <div style="margin-top: 8px;" class="btn ghost">+ позицию</div>
+      <div style="margin-top: 10px;" class="btn gold">Отправить на просчет</div>
+    </div>
+  </div>
+  <div class="foot"><span>Памятка CRM</span><span>8</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Если ошиблись</div>
+  <h2>Редактирование заказа</h2>
+  <div class="grid">
+    <div>
+      <p>Откройте заказ и нажмите <b>Редактировать</b>. Поля подписаны, править можно не только имя.</p>
+      <ul>
+        <li>Чат макетов: Telegram или MAX и ссылка.</li>
+        <li>Описание заказа — текст для технолога.</li>
+        <li>Источник — из того же списка, что при создании.</li>
+        <li>Позиция — из выпадающего списка материалов, не свободным текстом. Размер, количество и сумма строки правятся рядом.</li>
+        <li>Бренд этого заказа. Он не перепишет другие заказы клиента.</li>
+        <li>Администратор может сменить поле <b>Кто продал</b>, если заказ случайно оформили из чужого аккаунта. Удалять и заполнять заново не нужно.</li>
+      </ul>
+    </div>
+    <div class="screen">
+      <h3>Редактировать · AF-0751</h3>
+      <div class="label">Позиция</div>
+      <div class="select">Жаккард ▾</div>
+      <div class="row">
+        <div><div class="label">Размер</div><div class="field">25х30мм</div></div>
+        <div><div class="label">Сумма позиции</div><div class="field">7 400</div></div>
+      </div>
+      <div class="label">Чат макетов</div>
+      <div class="select">Telegram ▾</div>
+      <div class="field" style="margin-top:6px;">FF x Бирка Маркет</div>
+      <div class="label">Описание заказа</div>
+      <div class="area">Чёрный жаккард, белый логотип, без ламинации.</div>
+      <div class="label">Кто продал · только администратор</div>
+      <div class="select">Антон Федотов ▾</div>
+    </div>
+  </div>
+  <div class="foot"><span>Памятка CRM</span><span>9</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Перед сохранением</div>
+  <h2>Короткий чек-лист, чтобы учёт был одинаковый</h2>
+  <table>
+    <tr><th>Поле</th><th>Как пишем</th></tr>
+    <tr><td>Имя</td><td>Имя и фамилия в одном поле: Наталья Ермакова</td></tr>
+    <tr><td>Организация</td><td>Как в документах: ИП Ермакова. Одна на клиента.</td></tr>
+    <tr><td>Бренд</td><td>Как должен называться этот заказ в отчёте: ZAALI, New Look, Friend function</td></tr>
+    <tr><td>Источник повторного</td><td>Всегда «Постоянный клиент», и из карточки клиента, и из поиска</td></tr>
+    <tr><td>Позиция</td><td>Только из списка. Свой материал — пункт «Другое»</td></tr>
+    <tr><td>Размер</td><td>20х60мм, без лишних слов в названии позиции</td></tr>
+    <tr><td>Сумма</td><td>Итог строки, как в счёте</td></tr>
+    <tr><td>Описание</td><td>Что не видно из списка: пожелание, референс, срок</td></tr>
+    <tr><td>Чат</td><td>Сразу после взятия в работу, Telegram или MAX</td></tr>
+    <tr><td>Образец</td><td>Переключатель «Образцы», не обычный заказ «на пробу»</td></tr>
+    <tr><td>Просчёт</td><td>Пока нет цены — это просчёт, не заказ</td></tr>
+  </table>
+  <div class="foot"><span>Памятка CRM</span><span>10</span></div>
+</section>
+
+</body>
+</html>

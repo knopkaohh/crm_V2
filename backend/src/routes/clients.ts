@@ -10,6 +10,7 @@ import {
   rejectIfLeadHidden,
   rejectIfOrderHidden,
 } from '../utils/isolated-access';
+import { clientSearchCondition } from '../utils/client-search';
 
 const router = express.Router();
 
@@ -24,17 +25,10 @@ router.get('/', authenticate, async (req, res) => {
     const where: any = {};
     const andConditions: any[] = [];
 
-    // Поиск по имени, компании, телефону или номеру заказа
-    if (search) {
-      andConditions.push({
-        OR: [
-        { name: { contains: search as string, mode: 'insensitive' } },
-        { company: { contains: search as string, mode: 'insensitive' } },
-        { phone: { contains: search as string, mode: 'insensitive' } },
-        { email: { contains: search as string, mode: 'insensitive' } },
-        { orders: { some: { orderNumber: { contains: search as string, mode: 'insensitive' } } } },
-        ],
-      });
+    // Поиск по имени, бренду, организации, телефону, номеру заказа и бренду прошлых заказов.
+    if (search && typeof search === 'string') {
+      const searchCondition = clientSearchCondition(search);
+      if (searchCondition) andConditions.push(searchCondition);
     }
 
     // Фильтр по источнику (из заметок клиента, лидов или заказов)
@@ -83,6 +77,7 @@ router.get('/', authenticate, async (req, res) => {
           id: true,
           name: true,
           company: true,
+          organization: true,
           email: true,
           phone: true,
           whatsapp: true,
@@ -93,6 +88,7 @@ router.get('/', authenticate, async (req, res) => {
           orders: {
             select: {
               id: true,
+              brand: true,
               managerId: true,
               manager: {
                 select: {
@@ -104,7 +100,7 @@ router.get('/', authenticate, async (req, res) => {
               createdAt: true,
             },
             orderBy: { createdAt: 'desc' },
-            take: 1, // Последний заказ для даты
+            take: 8,
           },
           _count: {
             select: {
@@ -122,10 +118,19 @@ router.get('/', authenticate, async (req, res) => {
     // Обработка данных для фронтенда
     const formattedClients = clients.map((client) => {
       const lastOrder = client.orders[0];
+      const brands = Array.from(
+        new Set(
+          [client.company, ...client.orders.map((order) => order.brand)].filter(
+            (value): value is string => Boolean(value && value.trim()),
+          ),
+        ),
+      );
       return {
         id: client.id,
         name: client.name,
         company: client.company,
+        organization: client.organization,
+        brands,
         phone: client.phone,
         email: client.email,
         whatsapp: client.whatsapp,
@@ -320,6 +325,7 @@ router.get('/:id', authenticate, async (req, res) => {
         id: true,
         name: true,
         company: true,
+        organization: true,
         email: true,
         phone: true,
         whatsapp: true,
@@ -618,7 +624,7 @@ router.post('/:id/comments', authenticate, async (req: AuthRequest, res) => {
 // Создать клиента
 router.post('/', authenticate, async (req: AuthRequest, res) => {
   try {
-    const { name, company, email, phone, whatsapp, address, notes, contactMethod, telegram } = req.body;
+    const { name, company, organization, email, phone, whatsapp, address, notes, contactMethod, telegram } = req.body;
 
     const trimmedName = typeof name === 'string' ? name.trim() : '';
     if (!trimmedName) {
@@ -631,6 +637,7 @@ router.post('/', authenticate, async (req: AuthRequest, res) => {
       data: {
         name: trimmedName,
         company,
+        organization: organization ? String(organization).trim() : null,
         email,
         phone: normalizedPhone,
         whatsapp,
@@ -654,13 +661,16 @@ router.put('/:id', authenticate, async (req: AuthRequest, res) => {
   try {
     const { id } = req.params;
     if (await rejectIfClientHidden(req, res, id)) return;
-    const { name, company, email, phone, whatsapp, address, notes, contactMethod, telegram } = req.body;
+    const { name, company, organization, email, phone, whatsapp, address, notes, contactMethod, telegram } = req.body;
 
     const client = await prisma.client.update({
       where: { id },
       data: {
         name,
         company,
+        ...(organization !== undefined
+          ? { organization: organization ? String(organization).trim() : null }
+          : {}),
         email,
         phone,
         whatsapp,

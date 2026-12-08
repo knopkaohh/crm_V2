@@ -553,13 +553,13 @@ export default function WorkTasksPage() {
 
         <Link
           href="/work-tasks/planner"
-          className="flex items-center justify-between gap-4 rounded-2xl border-2 border-primary-600 bg-gradient-to-r from-primary-600 to-primary-700 px-5 py-4 text-white shadow-sm transition hover:from-primary-700 hover:to-primary-800"
+          className="task-planner-banner flex items-center justify-between gap-4 rounded-2xl border-2 border-primary-600 bg-gradient-to-r from-primary-600 to-primary-700 px-5 py-4 text-white shadow-sm transition hover:from-primary-700 hover:to-primary-800"
         >
           <span className="flex items-center gap-3">
             <CalendarRange className="h-7 w-7 shrink-0" />
             <span>
               <span className="block text-base font-semibold">Планировщик задач</span>
-              <span className="block text-sm text-primary-100">
+              <span className="task-planner-banner-sub block text-sm text-primary-100">
                 Недельные планы отдела продаж: понедельник — пятница
               </span>
             </span>
@@ -584,7 +584,7 @@ export default function WorkTasksPage() {
           <button
             type="button"
             onClick={() => setStatsOpen((v) => !v)}
-            className="w-full flex items-center justify-between gap-3 px-4 py-3 border-b border-gray-100 bg-gray-50/80 hover:bg-gray-100/80 transition-colors text-left"
+            className="w-full flex items-center justify-between gap-3 border-b border-gray-100 bg-gray-50/80 px-4 py-3 text-left transition-colors hover:bg-gray-100/80 dark:!border-[#333333] dark:!bg-[#292929] dark:hover:!bg-[#323232]"
           >
             <div className="flex items-center gap-2">
               {statsOpen ? (
@@ -671,7 +671,7 @@ export default function WorkTasksPage() {
                   onDragLeave={handleDragLeave}
                   onDrop={(e) => handleDrop(e, status)}
                 >
-                  <div className="border-b border-gray-200 bg-gradient-to-r from-primary-600/10 via-primary-500/10 to-transparent px-4 py-3">
+                  <div className="border-b border-gray-200 bg-gradient-to-r from-primary-600/10 via-primary-500/10 to-transparent px-4 py-3 dark:!border-[#333333] dark:bg-none">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
                         <Icon className="h-4 w-4 text-primary-600 shrink-0" />

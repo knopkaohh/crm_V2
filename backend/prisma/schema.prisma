@@ -45,6 +45,11 @@ enum OrderStatus {
   ORDER_DELIVERED     // Заказ доставлен
 }
 
+enum OrderKind {
+  ORDER
+  SAMPLE
+}
+
 enum TaskStatus {
   PENDING
   IN_PROGRESS
@@ -151,6 +156,7 @@ model Client {
   id              String   @id @default(uuid())
   name            String
   company         String?
+  organization    String?  // Юрлицо: одно на клиента, бренд заказа может отличаться
   email           String?
   phone           String
   whatsapp        String?
@@ -376,6 +382,9 @@ model Order {
   managerId     String      // Менеджер по продажам
   creatorId     String
   orderNumber   String      @unique // Номер заказа
+  kind          OrderKind   @default(ORDER)
+  brand         String?     // Бренд этого заказа (у одного клиента заказы могут быть под разными брендами)
+  organization  String?     // Организация на момент заказа
   totalAmount   Decimal
   deadline      DateTime?
   deliveredAt   DateTime?
@@ -407,6 +416,7 @@ model Order {
   tasks         Task[]
 
   @@index([status])
+  @@index([kind])
   @@index([managerId])
   @@index([clientId])
   @@index([orderNumber])

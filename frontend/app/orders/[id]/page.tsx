@@ -9,6 +9,9 @@ import api from '@/lib/api'
 import { auth, type User } from '@/lib/auth'
 import { downloadProtectedFile } from '@/lib/downloadProtectedFile'
 import { openInvoicePdfPlaceholderTab, showInvoicePdfFromBlob } from '@/lib/openInvoicePdf'
+import { MATERIAL_OTHER, ORDER_MATERIAL_OPTIONS, resolveOrderMaterial } from '@/lib/order-materials'
+import { sanitizeOrderSize } from '@/lib/order-size'
+import { canonicalOrderSource, ORDER_SOURCES } from '@/lib/order-source'
 import { Edit2, Save, Trash2, X as XIcon, FileDown } from 'lucide-react'
 
 // Lazy loading для модального окна
@@ -28,6 +31,7 @@ interface OrderItem {
   id?: string
   name?: string
   material?: string
+  materialOther?: string
   size?: string
   notes?: string | null
   quantity: number
@@ -63,7 +67,10 @@ interface Order {
   id: string
   orderNumber: string
   status: string
-  client: { id: string; name: string; phone?: string; company?: string | null; contactMethod?: string | null; telegram?: string | null }
+  kind?: 'ORDER' | 'SAMPLE' | null
+  brand?: string | null
+  organization?: string | null
+  client: { id: string; name: string; phone?: string; company?: string | null; organization?: string | null; contactMethod?: string | null; telegram?: string | null }
   manager?: { id: string; firstName: string; lastName: string }
   creator?: { id: string; firstName: string; lastName: string }
   designTakenByUser?: { id: string; firstName: string; lastName: string } | null
@@ -133,12 +140,43 @@ function mergeItemNotesForSave(restNotes: string | undefined, size: string | und
   return `${rest}\nРазмер: ${sz}`
 }
 
+function materialFieldsForEdit(material?: string | null): { material: string; materialOther: string } {
+  const value = (material || '').trim()
+  if (!value) return { material: '', materialOther: '' }
+  if ((ORDER_MATERIAL_OPTIONS as readonly string[]).includes(value)) {
+    return { material: value, materialOther: '' }
+  }
+  return { material: MATERIAL_OTHER, materialOther: value }
+}
+
 function normalizeItemsForEdit(items: OrderItem[]): OrderItem[] {
   return (items || []).map((it) => ({
     ...it,
+    ...materialFieldsForEdit(it.material),
     size: extractSizeFromNotes(it.notes),
     notes: notesWithoutSizeLine(it.notes) || undefined,
   }))
+}
+
+function chatTypeForEdit(value: string | null | undefined): '' | 'MAX' | 'TELEGRAM' {
+  return value === 'MAX' || value === 'TELEGRAM' ? value : ''
+}
+
+function orderToEditForm(order: Order) {
+  return {
+    orderNumber: order.orderNumber || '',
+    clientName: order.client.name,
+    clientPhone: order.client.phone || '',
+    clientCompany: order.brand || order.client.company || '',
+    clientOrganization: order.organization || order.client.organization || '',
+    source: canonicalOrderSource(order.source),
+    deadline: order.deadline ? new Date(order.deadline).toISOString().slice(0, 16) : '',
+    description: order.description || '',
+    designChatType: chatTypeForEdit(order.designChatType),
+    designChatUrl: order.designChatUrl || '',
+    managerId: order.manager?.id || '',
+    items: normalizeItemsForEdit(order.items || []),
+  }
 }
 
 export default function OrderDetailPage() {
@@ -161,20 +199,32 @@ export default function OrderDetailPage() {
     clientName: '',
     clientPhone: '',
     clientCompany: '',
+    clientOrganization: '',
     source: '',
     deadline: '',
     description: '',
+    designChatType: '' as '' | 'MAX' | 'TELEGRAM',
+    designChatUrl: '',
+    managerId: '',
     items: [] as OrderItem[],
   })
   const [savingEdit, setSavingEdit] = useState(false)
   const [invoiceDownloading, setInvoiceDownloading] = useState(false)
   const [designStage, setDesignStage] = useState<'IN_DEVELOPMENT' | 'ON_APPROVAL'>('IN_DEVELOPMENT')
   const [currentUser, setCurrentUser] = useState<User | null>(null)
+  const [managers, setManagers] = useState<Array<{ id: string; firstName: string; lastName: string }>>([])
   const [deletingOrder, setDeletingOrder] = useState(false)
 
   useEffect(() => {
     void auth.getCurrentUser().then(setCurrentUser).catch(() => setCurrentUser(null))
   }, [])
+
+  useEffect(() => {
+    if (!currentUser) return
+    void api.get('/orders/managers').then((res) => {
+      setManagers(Array.isArray(res.data) ? res.data : [])
+    }).catch(() => setManagers([]))
+  }, [currentUser])
 
   useEffect(() => {
     if (orderId) {
@@ -200,17 +250,7 @@ export default function OrderDetailPage() {
       })
       setOrder(res.data)
       setDesignComment('')
-      // Инициализируем форму редактирования
-      setEditForm({
-        orderNumber: res.data.orderNumber || '',
-        clientName: res.data.client.name,
-        clientPhone: res.data.client.phone || '',
-        clientCompany: res.data.client.company || '',
-        source: res.data.source || '',
-        deadline: res.data.deadline ? new Date(res.data.deadline).toISOString().slice(0, 16) : '',
-        description: res.data.description || '',
-        items: normalizeItemsForEdit(res.data.items || []),
-      })
+      setEditForm(orderToEditForm(res.data))
     } catch (e) {
       console.error('Failed to load order:', e)
     } finally {
@@ -484,23 +524,53 @@ export default function OrderDetailPage() {
       await api.put(`/clients/${order.client.id}`, {
         name: editForm.clientName,
         phone: editForm.clientPhone,
-        company: editForm.clientCompany || null,
+        organization: editForm.clientOrganization || null,
       })
       
-      // Обновляем данные заказа
+      // Бренд и организация этого заказа не меняют карточку клиента:
+      // у одного клиента следующие заказы могут идти под другим брендом.
+      for (let i = 0; i < editForm.items.length; i += 1) {
+        const item = editForm.items[i]
+        if (!item.material) {
+          alert(`Выберите материал для позиции ${i + 1}`)
+          setSavingEdit(false)
+          return
+        }
+        if (item.material === MATERIAL_OTHER && !item.materialOther?.trim()) {
+          alert(`Укажите материал для позиции ${i + 1}`)
+          setSavingEdit(false)
+          return
+        }
+      }
+      const chatUrl = editForm.designChatUrl.trim()
+      if (chatUrl && !editForm.designChatType) {
+        alert('Выберите, где чат макетов: Telegram или MAX')
+        setSavingEdit(false)
+        return
+      }
+
       await api.put(`/orders/${order.id}`, {
         orderNumber: editForm.orderNumber.trim(),
-        source: editForm.source,
+        brand: editForm.clientCompany || null,
+        organization: editForm.clientOrganization || null,
+        source: canonicalOrderSource(editForm.source) || null,
         deadline: editForm.deadline ? new Date(editForm.deadline).toISOString() : null,
         description: editForm.description || null,
-        items: editForm.items.map((item) => ({
-          ...(item.id ? { id: item.id } : {}),
-          name: item.name,
-          material: item.material,
-          quantity: item.quantity,
-          price: item.price,
-          notes: mergeItemNotesForSave(item.notes ?? '', item.size),
-        })),
+        designChatUrl: chatUrl,
+        designChatType: chatUrl ? editForm.designChatType : '',
+        ...(editForm.managerId ? { managerId: editForm.managerId } : {}),
+        items: editForm.items.map((item) => {
+          const material = resolveOrderMaterial(item.material || '', item.materialOther || '')
+          const size = item.size?.trim() || ''
+          return {
+            ...(item.id ? { id: item.id } : {}),
+            name: `${material} ${size}`.trim() || 'Позиция',
+            material,
+            quantity: item.quantity,
+            price: item.price,
+            notes: mergeItemNotesForSave(item.notes ?? '', size),
+          }
+        }),
       })
       
       // Перезагружаем данные
@@ -567,16 +637,7 @@ export default function OrderDetailPage() {
 
   const handleCancelEdit = () => {
     if (!order) return
-    setEditForm({
-      orderNumber: order.orderNumber || '',
-      clientName: order.client.name,
-      clientPhone: order.client.phone || '',
-      clientCompany: order.client.company || '',
-      source: order.source || '',
-      deadline: order.deadline ? new Date(order.deadline).toISOString().slice(0, 16) : '',
-      description: order.description || '',
-      items: normalizeItemsForEdit(order.items || []),
-    })
+    setEditForm(orderToEditForm(order))
     setIsEditing(false)
   }
 
@@ -592,6 +653,7 @@ export default function OrderDetailPage() {
       items: [...editForm.items, {
         name: '',
         material: '',
+        materialOther: '',
         size: '',
         notes: '',
         quantity: 1,
@@ -751,37 +813,55 @@ export default function OrderDetailPage() {
                 <p className="text-sm text-gray-500 mb-2">Клиент</p>
                 {isEditing ? (
                   <div className="space-y-2 max-w-md">
-                    <div>
-                      <p className="text-xs text-gray-500 mb-1">Номер заказа и счёта</p>
+                    <label className="block text-xs text-gray-500">
+                      Номер заказа и счёта
                       <input
                         type="text"
                         value={editForm.orderNumber}
                         onChange={(e) => setEditForm({ ...editForm, orderNumber: e.target.value })}
                         placeholder="AF-0432"
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent font-medium"
+                        className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent font-medium"
                       />
-                    </div>
-                    <input
-                      type="text"
-                      value={editForm.clientName}
-                      onChange={(e) => setEditForm({ ...editForm, clientName: e.target.value })}
-                      placeholder="Имя клиента"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                    />
-                    <input
-                      type="tel"
-                      value={editForm.clientPhone}
-                      onChange={(e) => setEditForm({ ...editForm, clientPhone: e.target.value })}
-                      placeholder="Телефон"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                    />
-                    <input
-                      type="text"
-                      value={editForm.clientCompany}
-                      onChange={(e) => setEditForm({ ...editForm, clientCompany: e.target.value })}
-                      placeholder="Бренд (необязательно)"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                    />
+                    </label>
+                    <label className="block text-xs text-gray-500">
+                      Имя и фамилия
+                      <input
+                        type="text"
+                        value={editForm.clientName}
+                        onChange={(e) => setEditForm({ ...editForm, clientName: e.target.value })}
+                        className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                      />
+                    </label>
+                    <label className="block text-xs text-gray-500">
+                      Телефон
+                      <input
+                        type="tel"
+                        value={editForm.clientPhone}
+                        onChange={(e) => setEditForm({ ...editForm, clientPhone: e.target.value })}
+                        placeholder="+7"
+                        className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                      />
+                    </label>
+                    <label className="block text-xs text-gray-500">
+                      Организация
+                      <input
+                        type="text"
+                        value={editForm.clientOrganization}
+                        onChange={(e) => setEditForm({ ...editForm, clientOrganization: e.target.value })}
+                        placeholder="Название организации"
+                        className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                      />
+                    </label>
+                    <label className="block text-xs text-gray-500">
+                      Бренд этого заказа
+                      <input
+                        type="text"
+                        value={editForm.clientCompany}
+                        onChange={(e) => setEditForm({ ...editForm, clientCompany: e.target.value })}
+                        placeholder="Название бренда"
+                        className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                      />
+                    </label>
                   </div>
                 ) : (
                   <>
@@ -821,54 +901,82 @@ export default function OrderDetailPage() {
                       {isEditing ? (
                         <div className="space-y-3">
                           <div className="flex items-start justify-between gap-2">
-                            <div className="flex-1 grid grid-cols-2 gap-3">
-                              <input
-                                type="text"
-                                value={it.name || ''}
-                                onChange={(e) => updateEditItem(idx, 'name', e.target.value)}
-                                placeholder="Название"
-                                className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                              />
-                              <input
-                                type="text"
-                                value={it.material || ''}
-                                onChange={(e) => updateEditItem(idx, 'material', e.target.value)}
-                                placeholder="Материал"
-                                className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                              />
-                              <input
-                                type="text"
-                                value={it.size || ''}
-                                onChange={(e) => updateEditItem(idx, 'size', e.target.value)}
-                                placeholder="Размер"
-                                className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                              />
-                              <textarea
-                                value={it.notes ?? ''}
-                                onChange={(e) => updateEditItem(idx, 'notes', e.target.value)}
-                                placeholder="Примечания к позиции (без строки «Размер» — она задаётся полем выше)"
-                                rows={2}
-                                className="col-span-2 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent text-sm"
-                              />
-                              <div className="grid grid-cols-2 gap-2">
+                            <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <label className="block text-xs text-gray-500 sm:col-span-2">
+                                Позиция
+                                <select
+                                  value={it.material || ''}
+                                  onChange={(e) => {
+                                    const value = e.target.value
+                                    const next = [...editForm.items]
+                                    next[idx] = {
+                                      ...next[idx],
+                                      material: value,
+                                      materialOther: value === MATERIAL_OTHER ? next[idx].materialOther : '',
+                                    }
+                                    setEditForm({ ...editForm, items: next })
+                                  }}
+                                  className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                                >
+                                  <option value="">Выберите материал</option>
+                                  {ORDER_MATERIAL_OPTIONS.map((option) => (
+                                    <option key={option} value={option}>{option}</option>
+                                  ))}
+                                </select>
+                              </label>
+                              {it.material === MATERIAL_OTHER && (
+                                <label className="block text-xs text-gray-500 sm:col-span-2">
+                                  Свой материал
+                                  <input
+                                    type="text"
+                                    value={it.materialOther || ''}
+                                    onChange={(e) => updateEditItem(idx, 'materialOther', e.target.value)}
+                                    placeholder="Название материала"
+                                    className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                                  />
+                                </label>
+                              )}
+                              <label className="block text-xs text-gray-500">
+                                Размер
+                                <input
+                                  type="text"
+                                  value={it.size || ''}
+                                  onChange={(e) => updateEditItem(idx, 'size', sanitizeOrderSize(e.target.value))}
+                                  placeholder="20х60мм"
+                                  className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                                />
+                              </label>
+                              <label className="block text-xs text-gray-500">
+                                Количество
                                 <input
                                   type="number"
                                   value={it.quantity}
                                   onChange={(e) => updateEditItem(idx, 'quantity', parseInt(e.target.value) || 1)}
-                                  placeholder="Кол-во"
                                   min="1"
-                                  className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                                  className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                                 />
+                              </label>
+                              <label className="block text-xs text-gray-500">
+                                Сумма позиции, ₽
                                 <input
                                   type="number"
                                   value={it.price}
                                   onChange={(e) => updateEditItem(idx, 'price', parseFloat(e.target.value) || 0)}
-                                  placeholder="Сумма позиции"
                                   min="0"
                                   step="0.01"
-                                  className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                                  className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                                 />
-                              </div>
+                              </label>
+                              <label className="block text-xs text-gray-500 sm:col-span-2">
+                                Комментарий
+                                <textarea
+                                  value={it.notes ?? ''}
+                                  onChange={(e) => updateEditItem(idx, 'notes', e.target.value)}
+                                  placeholder="Дополнительно, если нужно"
+                                  rows={2}
+                                  className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent text-sm"
+                                />
+                              </label>
                             </div>
                             {editForm.items.length > 1 && (
                               <button
@@ -1141,7 +1249,32 @@ export default function OrderDetailPage() {
             )}
           </div>
           <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-xl shadow-primary-900/5 space-y-4">
-            {order.designChatUrl && order.designChatType && (
+            {isEditing ? (
+              <div className="space-y-3">
+                <label className="block text-xs text-gray-500">
+                  Чат макетов
+                  <select
+                    value={editForm.designChatType}
+                    onChange={(e) => setEditForm({ ...editForm, designChatType: e.target.value as '' | 'MAX' | 'TELEGRAM' })}
+                    className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  >
+                    <option value="">Не указан</option>
+                    <option value="TELEGRAM">Telegram</option>
+                    <option value="MAX">MAX</option>
+                  </select>
+                </label>
+                <label className="block text-xs text-gray-500">
+                  Ссылка на чат
+                  <input
+                    type="text"
+                    value={editForm.designChatUrl}
+                    onChange={(e) => setEditForm({ ...editForm, designChatUrl: e.target.value })}
+                    placeholder="https://t.me/... или название чата"
+                    className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  />
+                </label>
+              </div>
+            ) : order.designChatUrl && order.designChatType ? (
               <div>
                 <p className="text-sm text-gray-500">
                   Чат макетов
@@ -1158,19 +1291,50 @@ export default function OrderDetailPage() {
                   {order.designChatUrl}
                 </a>
               </div>
+            ) : (
+              <div>
+                <p className="text-sm text-gray-500">Чат макетов</p>
+                <p className="text-gray-900 font-medium">Не указан</p>
+              </div>
             )}
-            {order.manager && (
+            {isEditing ? (
+              <label className="block text-xs text-gray-500">
+                Кто продал
+                <select
+                  value={editForm.managerId}
+                  onChange={(e) => setEditForm({ ...editForm, managerId: e.target.value })}
+                  className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                >
+                  {order.manager && !managers.some((manager) => manager.id === order.manager?.id) && (
+                    <option value={order.manager.id}>
+                      {order.manager.firstName} {order.manager.lastName}
+                    </option>
+                  )}
+                  {managers.map((manager) => (
+                    <option key={manager.id} value={manager.id}>
+                      {manager.firstName} {manager.lastName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : order.manager ? (
               <div>
                 <p className="text-sm text-gray-500">Ответственный менеджер</p>
                 <p className="text-gray-900 font-medium">
                   {order.manager.firstName} {order.manager.lastName}
                 </p>
               </div>
+            ) : null}
+            {(order.organization || order.client.organization) && (
+              <div>
+                <p className="text-sm text-gray-500">Организация</p>
+                <p className="text-gray-900 font-medium">{order.organization || order.client.organization}</p>
+              </div>
             )}
-            {order.client.company && (
+            {(order.brand || order.client.company) && (
               <div>
                 <p className="text-sm text-gray-500">Бренд</p>
-                <p className="text-gray-900 font-medium">{order.client.company}</p>
+                <p className="text-gray-900 font-medium">{order.brand || order.client.company}</p>
               </div>
             )}
             {order.client.phone && (
@@ -1188,10 +1352,46 @@ export default function OrderDetailPage() {
                 </p>
               </div>
             )}
-            <div className="rounded-2xl border border-gray-100 bg-primary-50/40 p-4">
-              <p className="text-sm text-gray-500">Описание заказа</p>
-              <p className="mt-1 text-gray-900 whitespace-pre-wrap">{order.description || '—'}</p>
-            </div>
+            {isEditing ? (
+              <label className="block text-xs text-gray-500">
+                Источник
+                <select
+                  value={editForm.source}
+                  onChange={(e) => setEditForm({ ...editForm, source: e.target.value })}
+                  className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                >
+                  <option value="">Не указан</option>
+                  {ORDER_SOURCES.map((source) => (
+                    <option key={source.value} value={source.value}>{source.label}</option>
+                  ))}
+                  {editForm.source && !ORDER_SOURCES.some((source) => source.value === editForm.source) && (
+                    <option value={editForm.source}>{editForm.source}</option>
+                  )}
+                </select>
+              </label>
+            ) : (
+              <div>
+                <p className="text-sm text-gray-500">Источник</p>
+                <p className="text-gray-900 font-medium">{canonicalOrderSource(order.source) || '—'}</p>
+              </div>
+            )}
+            {isEditing ? (
+              <label className="block text-xs text-gray-500">
+                Описание заказа
+                <textarea
+                  value={editForm.description}
+                  onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                  rows={5}
+                  placeholder="ТЗ для технолога: материал, размер, тираж, пожелания по макету"
+                  className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                />
+              </label>
+            ) : (
+              <div className="rounded-2xl border border-gray-100 bg-primary-50/40 p-4">
+                <p className="text-sm text-gray-500">Описание заказа</p>
+                <p className="mt-1 text-gray-900 whitespace-pre-wrap">{order.description || '—'}</p>
+              </div>
+            )}
             {order.status === 'NEW_ORDER' && !order.designTakenAt && (
               <button
                 onClick={handleTakeDesign}

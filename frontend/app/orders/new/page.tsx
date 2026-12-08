@@ -11,6 +11,8 @@ import {
   isDesignOnlyMaterial,
   resolveOrderMaterial,
 } from '@/lib/order-materials'
+import { canonicalOrderSource, ORDER_SOURCES } from '@/lib/order-source'
+import { sanitizeOrderSize } from '@/lib/order-size'
 import { User, Phone, Building2, Package, Calendar, CreditCard, Trash2, FileText } from 'lucide-react'
 
 const CONTACT_METHODS = [
@@ -21,21 +23,13 @@ const CONTACT_METHODS = [
   { value: 'Почта', label: 'Почта' },
 ] as const
 
-const ORDER_SOURCES = [
-  { value: 'Avito', label: 'Avito' },
-  { value: 'Сайт', label: 'Сайт' },
-  { value: 'Проектные продажи', label: 'Проектные продажи' },
-  { value: 'Теплые обзвоны', label: 'Теплые обзвоны' },
-  { value: 'Постоянный клиент', label: 'Постоянный клиент' },
-  { value: 'Сарафанное радио', label: 'Сарафанное радио' },
-  { value: 'Выставка', label: 'Выставка' },
-] as const
-
 interface ClientOption {
   id: string
   name: string
   phone?: string
   company?: string
+  organization?: string | null
+  brands?: string[]
   email?: string
   contactMethod?: string | null
   telegram?: string | null
@@ -47,31 +41,31 @@ export default function NewOrderPage() {
   const [loading, setLoading] = useState(false)
   const [clients, setClients] = useState<ClientOption[]>([])
   const [clientSearch, setClientSearch] = useState('')
+  const [clientSearchLoading, setClientSearchLoading] = useState(false)
+  const [clientSearchTotal, setClientSearchTotal] = useState(0)
   const [showClientSelect, setShowClientSelect] = useState(false)
   const [designFiles, setDesignFiles] = useState<File[]>([])
+  const isSample = searchParams.get('kind') === 'sample'
   
   // Инициализируем бренд сразу из query параметров
   const queryClientBrand = searchParams.get('clientBrand')
+  const queryClientOrganization = searchParams.get('clientOrganization')
   const queryClientName = searchParams.get('clientName')
   const queryClientPhone = searchParams.get('clientPhone')
   const querySource = searchParams.get('source')
   
-  // Разделяем имя на имя и фамилию сразу
-  const nameParts = queryClientName ? queryClientName.trim().split(/\s+/) : []
-  const queryFirstName = nameParts.shift() ?? ''
-  const queryLastName = nameParts.join(' ')
-  
   const [formData, setFormData] = useState({
     clientId: '',
-    clientName: queryFirstName || '',
-    clientLastName: queryLastName || '',
+    clientName: queryClientName?.trim() || '',
+    clientOrganization: queryClientOrganization || '',
     clientBrand: queryClientBrand || '',
+    clientCompanyOnRecord: '',
     clientPhone: queryClientPhone || '',
     clientEmail: '',
     contactMethod: '',
     contactTelegram: '',
     orderNumber: '',
-    source: querySource || 'Сайт',
+    source: canonicalOrderSource(querySource) || 'Сайт',
     managerId: '',
     positions: [
       { material: '', materialOther: '', size: '', quantity: '1', amount: '', deadline: '' },
@@ -88,8 +82,42 @@ export default function NewOrderPage() {
   const queryClientId = searchParams.get('clientId')
 
   useEffect(() => {
-    loadClients()
-  }, [])
+    const query = clientSearch.trim()
+    if (query.length < 2) {
+      setClients([])
+      setClientSearchTotal(0)
+      setClientSearchLoading(false)
+      return
+    }
+
+    let cancelled = false
+    const timer = window.setTimeout(async () => {
+      setClientSearchLoading(true)
+      try {
+        const response = await api.get('/clients', {
+          params: { search: query, limit: 50 },
+          headers: { 'X-Skip-Cache': '1' },
+        })
+        if (cancelled) return
+        const clientsData = response.data?.data || []
+        setClients(Array.isArray(clientsData) ? clientsData : [])
+        setClientSearchTotal(Number(response.data?.pagination?.total) || 0)
+      } catch (error) {
+        if (!cancelled) {
+          console.error('Failed to search clients:', error)
+          setClients([])
+          setClientSearchTotal(0)
+        }
+      } finally {
+        if (!cancelled) setClientSearchLoading(false)
+      }
+    }, 300)
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [clientSearch])
 
   useEffect(() => {
     if (queryPrefillApplied.current) return
@@ -108,29 +136,28 @@ export default function NewOrderPage() {
       if (queryClientId) {
         next.clientId = queryClientId
       }
-      // Имя и фамилия уже инициализированы в useState, но обновим если нужно
       if (queryClientName && !prev.clientName) {
-        const parts = queryClientName.trim().split(/\s+/)
-        const firstName = parts.shift() ?? ''
-        const lastName = parts.join(' ')
-        if (firstName) next.clientName = firstName
-        if (lastName) next.clientLastName = lastName
+        next.clientName = queryClientName.trim()
       }
       if (queryClientPhone && !prev.clientPhone) {
         next.clientPhone = queryClientPhone
       }
-      if (querySource && !prev.source) {
-        next.source = querySource
+      if (querySource && prev.source === 'Сайт') {
+        next.source = canonicalOrderSource(querySource) || prev.source
       }
       // Бренд уже инициализирован в useState, но обновим если нужно
       if (queryClientBrand && !prev.clientBrand) {
         next.clientBrand = queryClientBrand
+        next.clientCompanyOnRecord = queryClientBrand
+      }
+      if (queryClientOrganization && !prev.clientOrganization) {
+        next.clientOrganization = queryClientOrganization
       }
       return next
     })
     setShowClientSelect(false)
     queryPrefillApplied.current = true
-  }, [queryClientId, queryClientName, queryClientPhone, querySource, queryClientBrand])
+  }, [queryClientId, queryClientName, queryClientPhone, querySource, queryClientBrand, queryClientOrganization])
 
   useEffect(() => {
     if (!leadId || leadPrefillApplied.current) return
@@ -142,21 +169,17 @@ export default function NewOrderPage() {
         if (!active) return
         const lead = response.data
         const clientName: string = lead?.client?.name || ''
-        const nameParts = clientName.trim().split(/\s+/)
-        const firstName = nameParts.shift() ?? ''
-        const lastName = nameParts.join(' ')
 
         setFormData((prev) => {
-          // Не перезаписываем поля, если они уже заполнены (из query параметров)
           return {
             ...prev,
             clientId: prev.clientId || lead?.client?.id || '',
-            clientName: prev.clientName || firstName || '',
-            clientLastName: prev.clientLastName || lastName || '',
+            clientName: prev.clientName || clientName.trim(),
+            clientOrganization: prev.clientOrganization || lead?.client?.organization || '',
             clientPhone: prev.clientPhone || lead?.client?.phone || '',
-            // Бренд из query параметров имеет абсолютный приоритет
             clientBrand: prev.clientBrand || lead?.client?.company || '',
-            source: prev.source !== 'Сайт' ? prev.source : (lead?.source || prev.source),
+            clientCompanyOnRecord: prev.clientCompanyOnRecord || lead?.client?.company || '',
+            source: prev.source !== 'Сайт' ? prev.source : (canonicalOrderSource(lead?.source) || prev.source),
           }
         })
         setShowClientSelect(false)
@@ -171,31 +194,6 @@ export default function NewOrderPage() {
       active = false
     }
   }, [leadId])
-
-  const loadClients = async () => {
-    try {
-      const response = await api.get('/clients')
-      // API возвращает объект с полем data
-      const clientsData = response.data?.data || response.data || []
-      setClients(Array.isArray(clientsData) ? clientsData : [])
-    } catch (error) {
-      console.error('Failed to load clients:', error)
-      setClients([]) // Устанавливаем пустой массив при ошибке
-    }
-  }
-
-  const filteredClients = Array.isArray(clients) ? clients.filter((c) => {
-    const searchLower = clientSearch.toLowerCase()
-    const nameLower = c.name.toLowerCase()
-    const phoneMatch = c.phone && c.phone.includes(clientSearch)
-    const companyMatch = c.company && c.company.toLowerCase().includes(searchLower)
-    
-    // Разделяем имя на части для поиска по имени и фамилии отдельно
-    const nameParts = nameLower.split(/\s+/)
-    const nameMatch = nameParts.some(part => part.includes(searchLower)) || nameLower.includes(searchLower)
-    
-    return nameMatch || phoneMatch || companyMatch
-  }) : []
 
   const addPosition = () => {
     setFormData((prev) => ({
@@ -221,7 +219,7 @@ export default function NewOrderPage() {
   ) => {
     setFormData((prev) => {
       const next = [...prev.positions]
-      const updated = { ...next[index], [key]: value }
+      const updated = { ...next[index], [key]: key === 'size' ? sanitizeOrderSize(value) : value }
       if (key === 'material' && value !== MATERIAL_OTHER) {
         updated.materialOther = ''
       }
@@ -231,16 +229,23 @@ export default function NewOrderPage() {
   }
 
   const handleClientSelect = (client: ClientOption) => {
-    const clientNameParts = client.name.split(' ')
-    const clientFirstName = clientNameParts[0] || ''
-    const clientLastName = clientNameParts.slice(1).join(' ') || ''
+    const query = clientSearch.trim().toLocaleLowerCase('ru-RU')
+    const company = client.company || ''
+    const matchedOrderBrand = (client.brands || []).find(
+      (brand) => brand.toLocaleLowerCase('ru-RU').includes(query) && brand !== company,
+    )
+    const brand =
+      matchedOrderBrand && !company.toLocaleLowerCase('ru-RU').includes(query)
+        ? matchedOrderBrand
+        : company
     setFormData((prev) => ({
       ...prev,
       clientId: client.id,
-      clientName: clientFirstName,
-      clientLastName: clientLastName,
+      clientName: client.name,
+      clientOrganization: client.organization || '',
       clientPhone: client.phone || '',
-      clientBrand: (client as any).company || '',
+      clientBrand: brand,
+      clientCompanyOnRecord: company,
       clientEmail: client.email || '',
       contactMethod: client.contactMethod || '',
       contactTelegram: client.telegram ? (client.telegram.startsWith('@') ? client.telegram.slice(1) : client.telegram) : '',
@@ -260,6 +265,10 @@ export default function NewOrderPage() {
       alert('Укажите телефон клиента')
       return
     }
+    if (!formData.clientBrand.trim()) {
+      alert('Укажите название бренда')
+      return
+    }
     for (let i = 0; i < formData.positions.length; i += 1) {
       const pos = formData.positions[i]
       if (!pos.material) {
@@ -274,15 +283,19 @@ export default function NewOrderPage() {
     const invoicePdfTab = openInvoicePdfPlaceholderTab()
     setLoading(true)
     try {
-      // Build full client name from first name and last name
-      const fullClientName = [formData.clientName, formData.clientLastName].filter(Boolean).join(' ')
+      const fullClientName = formData.clientName.trim()
       
       let clientId = formData.clientId
       const clientPayload: any = {
         name: fullClientName,
         phone: formData.clientPhone,
+        organization: formData.clientOrganization.trim() || null,
       }
-      if (formData.clientBrand) clientPayload.company = formData.clientBrand
+      // Бренд этого заказа пишется только в заказ. Карточку клиента не меняем:
+      // иначе старые заказы того же клиента начинают показываться под новым брендом.
+      if (!clientId) {
+        clientPayload.company = formData.clientBrand.trim() || null
+      }
       if (formData.contactMethod) clientPayload.contactMethod = formData.contactMethod
       if (formData.contactMethod === 'Telegram' && formData.contactTelegram) {
         clientPayload.telegram = formData.contactTelegram.startsWith('@') ? formData.contactTelegram : `@${formData.contactTelegram}`
@@ -321,10 +334,13 @@ export default function NewOrderPage() {
         totalAmount,
         deadline: null,
         items,
-        notes: `Источник: ${formData.source}`,
+        notes: `Источник: ${canonicalOrderSource(formData.source) || formData.source}`,
         orderNumber: formData.orderNumber || null,
-        source: formData.source,
+        source: canonicalOrderSource(formData.source) || formData.source,
         description: formData.orderDescription || null,
+        brand: formData.clientBrand.trim() || null,
+        organization: formData.clientOrganization.trim() || null,
+        kind: isSample ? 'SAMPLE' : 'ORDER',
       }
       
       // Добавляем leadId для автоматического закрытия лида
@@ -405,7 +421,7 @@ export default function NewOrderPage() {
       }
       
       // Перенаправляем на страницу заказов (список обновится автоматически при монтировании)
-      router.push(leadId ? '/orders?status=NEW_ORDER' : '/orders')
+      router.push(isSample ? '/orders?kind=sample' : leadId ? '/orders?status=NEW_ORDER' : '/orders')
     } catch (error: any) {
       console.error('Failed to create order:', error)
       try {
@@ -425,9 +441,13 @@ export default function NewOrderPage() {
         {/* Заголовок с градиентом */}
         <div className="mb-8">
           <h1 className="text-4xl font-bold bg-gradient-to-r from-primary-600 via-purple-600 to-pink-600 bg-clip-text text-transparent mb-2">
-            Новый заказ
+            {isSample ? 'Новый образец' : 'Новый заказ'}
           </h1>
-          <p className="text-gray-600">Заполните информацию о клиенте и позиции заказа</p>
+          <p className="text-gray-600">
+            {isSample
+              ? 'Образец проходит те же этапы, что и заказ'
+              : 'Заполните информацию о клиенте и позиции заказа'}
+          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -462,25 +482,46 @@ export default function NewOrderPage() {
                     className="w-full pl-11 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all bg-gray-50 hover:bg-white"
                   />
                   <User className="absolute left-3.5 top-3.5 w-5 h-5 text-gray-400" />
-                  {showClientSelect && clientSearch && filteredClients.length > 0 && (
+                  {showClientSelect && clientSearch.trim().length >= 2 && (
                     <div className="absolute z-10 w-full mt-2 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-60 overflow-y-auto">
-                      {filteredClients.map((client) => (
+                      {clientSearchLoading && (
+                        <div className="px-4 py-3 text-sm text-gray-500">Ищем по всей базе клиентов…</div>
+                      )}
+                      {!clientSearchLoading && clients.length === 0 && (
+                        <div className="px-4 py-3 text-sm text-gray-500">Никого не нашли. Можно создать нового клиента ниже.</div>
+                      )}
+                      {!clientSearchLoading && clients.map((client) => (
                         <div
                           key={client.id}
                           onClick={() => handleClientSelect(client)}
                           className="px-4 py-3 hover:bg-gradient-to-r hover:from-primary-50 hover:to-purple-50 cursor-pointer border-b border-gray-100 last:border-b-0 transition-all"
                         >
                           <div className="font-semibold text-gray-900">{client.name}</div>
-                          {client.phone && <div className="text-sm text-gray-600 mt-0.5">📱 {client.phone}</div>}
-                          {client.company && <div className="text-sm text-primary-600 mt-0.5">🏢 {client.company}</div>}
+                          {client.phone && <div className="text-sm text-gray-600 mt-0.5">{client.phone}</div>}
+                          {client.organization && <div className="text-sm text-gray-600 mt-0.5">{client.organization}</div>}
+                          {(client.brands && client.brands.length > 0 ? client.brands : client.company ? [client.company] : []).map((brand) => (
+                            <div key={brand} className="text-sm text-primary-600 mt-0.5">{brand}</div>
+                          ))}
                         </div>
                       ))}
+                      {!clientSearchLoading && clientSearchTotal > clients.length && (
+                        <div className="px-4 py-2 text-xs text-gray-500 bg-gray-50">
+                          Показаны первые {clients.length} из {clientSearchTotal}. Уточните имя, телефон или бренд.
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
                 {formData.clientId && (
-                  <div className="mt-3 px-4 py-2 bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-xl">
-                    <p className="text-sm font-medium text-green-800">✓ Выбран: {formData.clientName} {formData.clientLastName}</p>
+                  <div className="mt-3 px-4 py-2 bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-xl flex items-center justify-between gap-3">
+                    <p className="text-sm font-medium text-green-800">Выбран: {formData.clientName}</p>
+                    <button
+                      type="button"
+                      onClick={() => setFormData((prev) => ({ ...prev, clientId: '', clientCompanyOnRecord: '' }))}
+                      className="text-sm text-green-800 underline"
+                    >
+                      Сбросить
+                    </button>
                   </div>
                 )}
               </div>
@@ -494,53 +535,47 @@ export default function NewOrderPage() {
                 </div>
               </div>
 
-              {/* Имя и Фамилия */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Имя клиента
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="text"
-                      placeholder="Имя"
-                      value={formData.clientName}
-                      onChange={(e) => {
-                        setFormData({ ...formData, clientName: e.target.value, clientId: '' })
-                        setShowClientSelect(false)
-                      }}
-                      className="w-full pl-11 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all"
-                    />
-                    <User className="absolute left-3.5 top-3.5 w-5 h-5 text-gray-400" />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Фамилия клиента
-                  </label>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Имя и фамилия
+                </label>
+                <div className="relative">
                   <input
                     type="text"
-                    placeholder="Фамилия"
-                    value={formData.clientLastName}
+                    placeholder="Впишите ФИО клиента"
+                    value={formData.clientName}
                     onChange={(e) => {
-                      setFormData({ ...formData, clientLastName: e.target.value, clientId: '' })
+                      setFormData({ ...formData, clientName: e.target.value })
                       setShowClientSelect(false)
                     }}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all"
+                    className="w-full pl-11 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all"
                   />
+                  <User className="absolute left-3.5 top-3.5 w-5 h-5 text-gray-400" />
                 </div>
               </div>
 
-              {/* Бренд и Телефон */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Бренд / Компания
+                    Организация <span className="font-normal text-gray-400">необязательно</span>
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Название организации"
+                    value={formData.clientOrganization}
+                    onChange={(e) => setFormData({ ...formData, clientOrganization: e.target.value })}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    Бренд <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
                     <input
                       type="text"
-                      placeholder="Название бренда или компании"
+                      required
+                      placeholder="Название бренда"
                       value={formData.clientBrand}
                       onChange={(e) => setFormData({ ...formData, clientBrand: e.target.value })}
                       className="w-full pl-11 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all"
@@ -548,6 +583,10 @@ export default function NewOrderPage() {
                     <Building2 className="absolute left-3.5 top-3.5 w-5 h-5 text-gray-400" />
                   </div>
                 </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="md:col-span-2">
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
                     Телефон <span className="text-red-500">*</span>
@@ -564,6 +603,7 @@ export default function NewOrderPage() {
                     <Phone className="absolute left-3.5 top-3.5 w-5 h-5 text-gray-400" />
                   </div>
                 </div>
+                </div>
               </div>
 
               {/* Номер заказа и Источник */}
@@ -576,7 +616,7 @@ export default function NewOrderPage() {
                     type="text"
                     value={formData.orderNumber}
                     onChange={(e) => setFormData({ ...formData, orderNumber: e.target.value })}
-                    placeholder="AF-0333 (необязательно)"
+                    placeholder={isSample ? '' : 'AF-0333 (необязательно)'}
                     className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all"
                   />
                 </div>
@@ -721,7 +761,7 @@ export default function NewOrderPage() {
                           <label className="block text-xs font-semibold text-gray-600 mb-1.5">Размеры</label>
                           <input
                             type="text"
-                            placeholder="Например: 10x15 см"
+                            placeholder="20х60мм"
                             value={p.size}
                             onChange={(e) => updatePosition(idx, 'size', e.target.value)}
                             className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all"
@@ -916,10 +956,10 @@ export default function NewOrderPage() {
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
-                  Создание заказа...
+                  {isSample ? 'Создание образца...' : 'Создание заказа...'}
                 </span>
               ) : (
-                '✨ Создать заказ'
+                isSample ? 'Создать образец' : 'Создать заказ'
               )}
             </button>
             <button

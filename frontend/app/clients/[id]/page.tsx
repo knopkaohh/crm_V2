@@ -60,6 +60,7 @@ interface Client {
   id: string
   name: string
   company: string | null
+  organization?: string | null
   email: string | null
   phone: string
   whatsapp: string | null
@@ -268,7 +269,8 @@ export default function ClientDetailPage() {
     params.set('clientName', client.name)
     if (client.phone) params.set('clientPhone', client.phone)
     if (client.company) params.set('clientBrand', client.company)
-    params.set('source', 'Постоянные клиенты')
+    if (client.organization) params.set('clientOrganization', client.organization)
+    params.set('source', 'Постоянный клиент')
     router.push(`/orders/new?${params.toString()}`)
   }
 
@@ -505,8 +507,8 @@ export default function ClientDetailPage() {
   return (
     <Layout>
       <div className="space-y-6">
-        <div className="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-xl shadow-primary-900/5">
-          <div className="relative border-b border-gray-200 bg-gradient-to-r from-primary-600/10 via-primary-500/10 to-transparent px-6 py-4">
+        <div className="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-xl shadow-primary-900/5 dark:!border-[#333333] dark:!bg-[#202124] dark:shadow-none">
+          <div className="relative border-b border-gray-200 bg-gradient-to-r from-primary-600/10 via-primary-500/10 to-transparent px-6 py-4 dark:!border-[#333333] dark:!bg-[#202124] dark:bg-none">
             <div className="relative flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gray-500">
@@ -536,10 +538,10 @@ export default function ClientDetailPage() {
           </div>
         </div>
 
-        <div className="rounded-3xl border border-gray-200 bg-white shadow-xl shadow-primary-900/5">
-          <div className="bg-gray-50/60 px-6 py-6">
+        <div className="rounded-3xl border border-gray-200 bg-white shadow-xl shadow-primary-900/5 dark:!border-[#333333] dark:!bg-[#171717] dark:shadow-none">
+          <div className="bg-gray-50/60 px-6 py-6 dark:!bg-[#171717]">
             <div className="grid gap-6 lg:grid-cols-2">
-              <section className="space-y-4 rounded-2xl border border-white/80 bg-white/90 p-5 shadow-sm shadow-primary-100">
+              <section className="space-y-4 rounded-2xl border border-white/80 bg-white/90 p-5 shadow-sm shadow-primary-100 dark:!border-[#333333] dark:!bg-[#202124] dark:shadow-none">
                 <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-gray-400">
                   Основные данные
                 </h3>
@@ -553,7 +555,7 @@ export default function ClientDetailPage() {
                 </div>
               </section>
 
-              <section className="space-y-4 rounded-2xl border border-white/80 bg-white/90 p-5 shadow-sm shadow-primary-100">
+              <section className="space-y-4 rounded-2xl border border-white/80 bg-white/90 p-5 shadow-sm shadow-primary-100 dark:!border-[#333333] dark:!bg-[#202124] dark:shadow-none">
                 <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-gray-400">
                   Контакты и заметки
                 </h3>
@@ -680,7 +682,7 @@ export default function ClientDetailPage() {
           </div>
         )}
 
-        <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-xl shadow-primary-900/5">
+        <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-xl shadow-primary-900/5 dark:!border-[#333333] dark:!bg-[#202124] dark:shadow-none">
           <p className="text-sm text-gray-500 mb-2">Клиент</p>
           <p className="text-gray-900 font-semibold">{client.name}</p>
           <p className="text-gray-700 mt-2">{client.phone}</p>
@@ -711,7 +713,7 @@ export default function ClientDetailPage() {
             </button>
             <button
               onClick={openNewContactModal}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors text-sm font-medium"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-medium text-indigo-700 transition-colors hover:bg-indigo-100 dark:!border-indigo-400 dark:!bg-transparent dark:!text-indigo-300 dark:hover:!bg-indigo-400/10"
             >
               <UserPlus className="h-4 w-4" />
               Назначить новый контакт

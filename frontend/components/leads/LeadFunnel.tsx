@@ -79,17 +79,17 @@ export default function LeadFunnel({
 
   return (
     <div className="space-y-4">
-      <div className="relative">
-        <div className="px-4 text-center sm:px-48">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="text-center sm:text-left">
           <h2 className="text-xl font-semibold text-gray-900">Воронка</h2>
           <p className="text-sm text-gray-500">
-            Нажмите карточку, чтобы открыть лид. Этап меняется перетаскиванием или списком на телефоне.
+            Нажмите карточку, чтобы открыть лид. КП для этого клиента — кнопка на карточке.
           </p>
         </div>
         <button
           type="button"
           onClick={() => onCreateProposal(null)}
-          className="mt-3 inline-flex items-center gap-2 rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-700 sm:absolute sm:right-0 sm:top-0 sm:mt-0"
+          className="inline-flex shrink-0 items-center justify-center gap-2 self-center rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-700 sm:self-start"
         >
           <FileText className="h-4 w-4" />
           Сформировать КП
@@ -234,6 +234,19 @@ export default function LeadFunnel({
                               onMouseDown={(event) => event.stopPropagation()}
                               onClick={(event) => {
                                 event.stopPropagation()
+                                onCreateProposal(lead)
+                              }}
+                              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-primary-300 bg-primary-50 px-2 py-1.5 text-xs font-semibold text-primary-700 transition hover:bg-primary-100 dark:!border-[#EDC147] dark:!bg-transparent dark:!text-[#EDC147] dark:hover:!bg-[#EDC147]/10"
+                            >
+                              <FileText className="h-3.5 w-3.5" />
+                              Сформировать КП
+                            </button>
+                            <button
+                              type="button"
+                              draggable={false}
+                              onMouseDown={(event) => event.stopPropagation()}
+                              onClick={(event) => {
+                                event.stopPropagation()
                                 onCreateOrder(lead)
                               }}
                               className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
@@ -249,7 +262,7 @@ export default function LeadFunnel({
                                 event.stopPropagation()
                                 onNextContact(lead)
                               }}
-                              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-2 py-1.5 text-xs font-semibold text-violet-700 transition hover:bg-violet-100"
+                              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-2 py-1.5 text-xs font-semibold text-violet-700 transition hover:bg-violet-100 dark:!border-violet-400 dark:!bg-transparent dark:!text-violet-300 dark:hover:!bg-violet-400/10"
                             >
                               <CalendarClock className="h-3.5 w-3.5" />
                               Следующий контакт

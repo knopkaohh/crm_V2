@@ -42,6 +42,7 @@ interface OrderItem {
 interface Order {
   id: string
   orderNumber: string
+  brand?: string | null
   client: {
     id: string
     name: string
@@ -244,7 +245,7 @@ export default function SendToProductionModal({
 
   const loadOrdersDeadlines = async () => {
     try {
-      const res = await api.get('/orders')
+      const res = await api.get('/orders', { params: { kind: 'ALL', limit: 200 } })
       const deadlines: Record<string, number> = {}
       // API возвращает объект с полями data и pagination
       const orders = res.data.data || res.data || []
@@ -466,7 +467,7 @@ export default function SendToProductionModal({
                     <Briefcase className="h-4 w-4" />
                     <span className="text-xs font-medium">Бренд</span>
                   </div>
-                  <p className="font-semibold text-gray-900 text-sm">{order.client.company || 'Не указан'}</p>
+                  <p className="font-semibold text-gray-900 text-sm">{order.brand || order.client.company || 'Не указан'}</p>
                 </div>
                 <div className="bg-white rounded-lg p-4 border border-gray-200 shadow-sm">
                   <div className="flex items-center gap-2 text-gray-500 mb-1">

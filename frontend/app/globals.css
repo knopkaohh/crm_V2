@@ -18,14 +18,280 @@
   --color-primary: #0ea5e9; /* Tailwind primary-500 */
 }
 
+
 .dark {
-  --color-bg: var(--bg-dark);
-  --color-surface: #2a2a2a;
-  --color-border: #3b3b3b;
-  --color-text: #F3F4F6;
-  --color-muted: #9CA3AF;
-  --color-primary: var(--brand-gold);
+  color-scheme: dark;
+  --tw-ring-offset-color: #171717;
+  --color-bg: #171717;
+  --color-surface: #202124;
+  --color-border: #333333;
+  --color-text: #f3f4f6;
+  --color-muted: #a3a3a3;
+  --color-primary: #EDC147;
 }
+
+/* Тёмная тема как на макете: почти чёрный фон, золотой акцент, цвет только у рамок карточек. */
+.dark .bg-white,
+.dark .bg-white\/90,
+.dark .bg-white\/85 { background-color: #202124; }
+.dark .bg-white\/80,
+.dark .bg-white\/70 { background-color: #292929; }
+.dark .bg-gray-50,
+.dark .bg-gray-50\/40,
+.dark .even\:bg-gray-50\/40:nth-child(even) { background-color: #171717; }
+.dark .bg-gray-50\/50,
+.dark .bg-gray-50\/60,
+.dark .bg-gray-50\/80,
+.dark .bg-gray-50\/90,
+.dark .hover\:bg-gray-50\/50:hover,
+.dark .hover\:bg-gray-50\/80:hover,
+.dark .hover\:bg-gray-100\/80:hover,
+.dark .bg-white\/60,
+.dark .bg-white\/50,
+.dark .bg-gray-300 { background-color: #292929; }
+.dark .bg-gray-100,
+.dark .bg-gray-100\/40,
+.dark .bg-gray-100\/80,
+.dark .bg-gray-200 { background-color: #292929; }
+.dark .hover\:bg-gray-50:hover,
+.dark .hover\:bg-white:hover,
+.dark .hover\:bg-gray-100:hover,
+.dark .hover\:bg-primary-50\/40:hover,
+.dark .hover\:bg-primary-50\/30:hover { background-color: #323232; }
+
+.dark .text-black,
+.dark .text-gray-900 { color: #f2f4f6; }
+.dark .text-gray-800 { color: #e4e7eb; }
+.dark .text-gray-700 { color: #c5cad3; }
+.dark .text-gray-600 { color: #9aa3ad; }
+.dark .text-gray-500,
+.dark .text-gray-400 { color: #8b939e; }
+
+.dark .border-gray-100,
+.dark .border-gray-200,
+.dark .border-gray-300,
+.dark .border-white\/80 { border-color: #333333; }
+.dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+.dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) { border-color: #333333; }
+
+.dark .bg-primary-50 { background-color: #292929; }
+.dark .bg-primary-50\/20,
+.dark .bg-primary-50\/30,
+.dark .bg-primary-50\/40,
+.dark .bg-primary-50\/50,
+.dark .bg-primary-50\/60,
+.dark .bg-primary-50\/70,
+.dark .bg-primary-100,
+.dark .bg-primary-100\/70 { background-color: transparent; }
+.dark .text-primary-600,
+.dark .text-primary-700,
+.dark .text-primary-800 { color: #EDC147; }
+.dark .border-primary-100,
+.dark .border-primary-200,
+.dark .border-primary-300,
+.dark .border-primary-400,
+.dark .border-primary-500,
+.dark .border-primary-600 { border-color: #EDC147; }
+.dark .bg-primary-400,
+.dark .bg-primary-500 { background-color: #EDC147; color: #171717; }
+.dark .bg-primary-600,
+.dark .bg-primary-700 { background-color: #EDC147; color: #171717; }
+.dark .hover\:bg-primary-700:hover { background-color: #e0b53d; color: #171717; }
+
+.dark .bg-emerald-50\/40,
+.dark .bg-emerald-50\/50,
+.dark .bg-emerald-50\/80,
+.dark .bg-green-50\/40,
+.dark .bg-green-50\/50,
+.dark .bg-red-50\/30,
+.dark .bg-red-50\/50,
+.dark .bg-red-50\/60,
+.dark .bg-red-50\/70,
+.dark .bg-red-50\/80,
+.dark .bg-yellow-50\/40,
+.dark .bg-yellow-50\/50,
+.dark .bg-amber-50\/40,
+.dark .bg-orange-50\/40,
+.dark .bg-blue-50\/40,
+.dark .bg-blue-50\/50 { background-color: #292929; }
+.dark .bg-emerald-50,
+.dark .bg-green-50 { background-color: #292929; }
+.dark .bg-emerald-100,
+.dark .bg-green-100,
+.dark .bg-green-100\/40 { background-color: #292929; }
+.dark .text-emerald-600,
+.dark .text-emerald-700,
+.dark .text-emerald-800,
+.dark .text-green-600,
+.dark .text-green-700,
+.dark .text-green-800 { color: #6dcea0; }
+.dark .border-emerald-100,
+.dark .border-emerald-200,
+.dark .border-green-200,
+.dark .border-green-300 { border-color: #1f7a56; }
+.dark .border-l-emerald-400,
+.dark .border-l-green-500,
+.dark .border-l-green-600 { border-left-color: #2f9a6a; }
+.dark .bg-emerald-600,
+.dark .bg-green-600,
+.dark .hover\:bg-emerald-700:hover { background-color: #1f8a5b; color: #f4fff8; }
+
+.dark .bg-blue-50,
+.dark .bg-sky-50 { background-color: #292929; }
+.dark .bg-blue-100 { background-color: #172536; }
+.dark .text-blue-600,
+.dark .text-blue-700,
+.dark .text-blue-800,
+.dark .text-sky-600,
+.dark .text-sky-700 { color: #8eb4d6; }
+.dark .border-blue-200,
+.dark .border-sky-200 { border-color: #2f5f8a; }
+.dark .border-l-blue-400 { border-left-color: #3b7eb8; }
+
+.dark .bg-red-50,
+.dark .bg-red-100,
+.dark .bg-red-200 { background-color: #3a2224; }
+.dark .text-red-500,
+.dark .text-red-600,
+.dark .text-red-700,
+.dark .text-red-800,
+.dark .text-rose-700 { color: #e08a8a; }
+.dark .border-red-200,
+.dark .border-red-300 { border-color: #7a3d3d; }
+.dark .border-l-red-500 { border-left-color: #c45c5c; }
+.dark .border-r-red-500 { border-right-color: #ef4444 !important; }
+.dark .border-r-yellow-400 { border-right-color: #facc15 !important; }
+.dark .border-r-green-600 { border-right-color: #16a34a !important; }
+
+.dark .bg-yellow-50,
+.dark .bg-amber-50,
+.dark .bg-amber-100 { background-color: #292929; }
+.dark .text-yellow-700,
+.dark .text-yellow-800,
+.dark .text-amber-700,
+.dark .text-amber-800 { color: #EDC147; }
+.dark .border-yellow-200,
+.dark .border-amber-200 { border-color: #6b5a22; }
+.dark .border-l-yellow-400,
+.dark .border-l-amber-400 { border-left-color: #EDC147; }
+
+.dark .bg-orange-50,
+.dark .bg-orange-100 { background-color: #292929; }
+.dark .text-orange-600,
+.dark .text-orange-700,
+.dark .text-orange-800 { color: #e0b07a; }
+.dark .border-orange-200 { border-color: #8a5a32; }
+.dark .border-l-orange-400 { border-left-color: #d4894a; }
+
+.dark .bg-purple-50,
+.dark .bg-purple-100,
+.dark .bg-indigo-50,
+.dark .bg-indigo-100,
+.dark .bg-violet-50,
+.dark .bg-violet-100,
+.dark .bg-rose-50,
+.dark .bg-rose-50\/40,
+.dark .bg-rose-50\/80,
+.dark .bg-rose-100 { background-color: #292929; }
+.dark .text-rose-600,
+.dark .text-rose-700,
+.dark .text-rose-800 { color: #e08a8a; }
+.dark .text-indigo-600,
+.dark .text-indigo-700,
+.dark .text-indigo-800,
+.dark .text-violet-600,
+.dark .text-violet-700 { color: #c4b5fd; }
+.dark .border-rose-100,
+.dark .border-rose-200 { border-color: #7a3d3d; }
+.dark .border-l-rose-400,
+.dark .border-l-rose-500 { border-left-color: #e08a8a; }
+.dark .shadow-primary-100,
+.dark .shadow-primary-900\/5 { box-shadow: none; }
+.dark .task-planner-banner {
+  background-image: none !important;
+  background-color: #202124 !important;
+  color: #EDC147 !important;
+  border-color: #EDC147 !important;
+}
+.dark .task-planner-banner .task-planner-banner-sub { color: #a3a3a3 !important; }
+.dark .text-purple-600,
+.dark .text-purple-700,
+.dark .text-purple-800 { color: #c4b0d8; }
+.dark .border-purple-200 { border-color: #5a4670; }
+
+.dark input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']),
+.dark select,
+.dark textarea {
+  background-color: #292929 !important;
+  color: #f3f4f6;
+  border-color: #3f3f3f !important;
+}
+.dark input::placeholder,
+.dark textarea::placeholder { color: #8a8a8a; }
+.dark option { background-color: #202124; color: #f3f4f6; }
+
+.dark .from-white,
+.dark .from-gray-50,
+.dark .from-gray-50\/60,
+.dark .from-blue-50,
+.dark .from-indigo-50,
+.dark .from-primary-50,
+.dark .from-primary-50\/70,
+.dark .from-green-50,
+.dark .from-emerald-50,
+.dark .from-emerald-50\/80,
+.dark .from-cyan-50,
+.dark .from-purple-50,
+.dark .from-pink-50,
+.dark .hover\:from-primary-50:hover {
+  --tw-gradient-from: #202124 var(--tw-gradient-from-position);
+  --tw-gradient-to: rgb(32 33 36 / 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+.dark .via-white,
+.dark .via-purple-50,
+.dark .via-primary-50 {
+  --tw-gradient-stops: var(--tw-gradient-from), #202124 var(--tw-gradient-via-position), var(--tw-gradient-to);
+}
+.dark .to-white,
+.dark .to-gray-50,
+.dark .to-gray-50\/60,
+.dark .to-gray-100,
+.dark .to-gray-100\/50,
+.dark .to-blue-50,
+.dark .to-indigo-100,
+.dark .to-primary-50,
+.dark .to-primary-50\/30,
+.dark .to-green-50,
+.dark .to-emerald-50,
+.dark .to-cyan-50,
+.dark .to-purple-50,
+.dark .to-pink-50,
+.dark .hover\:to-purple-50:hover { --tw-gradient-to: #171717 var(--tw-gradient-to-position); }
+.dark .from-primary-600,
+.dark .hover\:from-primary-700:hover {
+  --tw-gradient-from: #EDC147 var(--tw-gradient-from-position);
+  --tw-gradient-to: rgb(237 193 71 / 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+.dark .via-purple-600,
+.dark .hover\:via-purple-700:hover {
+  --tw-gradient-stops: var(--tw-gradient-from), #e0b53d var(--tw-gradient-via-position), var(--tw-gradient-to);
+}
+.dark .to-purple-600,
+.dark .to-pink-600,
+.dark .to-primary-700,
+.dark .hover\:to-pink-700:hover,
+.dark .hover\:to-purple-700:hover { --tw-gradient-to: #d4ae3a var(--tw-gradient-to-position); }
+.dark .bg-clip-text.text-transparent { color: #EDC147; -webkit-text-fill-color: #EDC147; background-image: none; }
+.dark .from-primary-600.text-white,
+.dark .bg-primary-600.text-white { color: #171717; }
+
+.dark .dark\:bg-gray-700:is(.dark *),
+.dark .dark\:bg-gray-800:is(.dark *),
+.dark .dark\:bg-gray-900:is(.dark *) { background-color: #202124; }
+.dark .dark\:border-gray-600:is(.dark *),
+.dark .dark\:border-gray-700:is(.dark *) { border-color: #333333; }
 
 html, body {
   height: 100%;
@@ -36,12 +302,57 @@ body {
   color: var(--color-text);
 }
 
-/* Safari на iPhone считает 100vh вместе с адресной строкой, из-за этого оболочка выше экрана. */
+/* На компьютере оболочка ровно в экран, прокручивается только середина. */
 .app-shell {
   height: 100vh;
   height: 100dvh;
   max-height: 100vh;
   max-height: 100dvh;
+}
+
+/*
+  На iPhone 100vh и даже 100dvh часто выше видимой области.
+  Внутренняя прокрутка при этом не едет, и CRM выглядит пустой.
+  На узком экране листается сама страница.
+*/
+@media (max-width: 767px) {
+  html,
+  body {
+    height: auto;
+    min-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .app-shell {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100svh;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .app-shell.app-nav-open {
+    height: 100vh;
+    height: 100svh;
+    max-height: 100vh;
+    max-height: 100svh;
+    overflow: hidden;
+  }
+
+  .app-main,
+  .app-scroll {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    flex: none;
+  }
+
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
 }
 
 .app-scroll {

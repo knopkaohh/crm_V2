@@ -10,6 +10,7 @@ import MobileStageSelect from '@/components/MobileStageSelect'
 import { Plus, Search, Package, Trash2, FileText, CheckCircle2, Clock3, Calculator } from 'lucide-react'
 import Link from 'next/link'
 import { useDebounce } from '@/hooks/useDebounce'
+import { orderBrand } from '@/lib/order-brand'
 
 function designChatBadgeLabel(type?: string | null) {
   if (type === 'MAX') return 'MAX'
@@ -21,6 +22,9 @@ interface Order {
   id: string
   orderNumber: string
   status: string
+  kind?: 'ORDER' | 'SAMPLE'
+  brand?: string | null
+  organization?: string | null
   client: {
     id: string
     name: string
@@ -83,6 +87,7 @@ const statusColors: Record<string, string> = {
 export default function OrdersPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const samplesMode = searchParams.get('kind') === 'sample'
   const initialStatusFilter = searchParams.get('status') ?? ''
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
@@ -98,6 +103,7 @@ export default function OrdersPage() {
   const [designChatUrlInput, setDesignChatUrlInput] = useState('')
   const [currentUser, setCurrentUser] = useState<User | null>(null)
   const [newQuoteCount, setNewQuoteCount] = useState(0)
+  const [openSampleCount, setOpenSampleCount] = useState(0)
   const coarsePointer = useCoarsePointer()
 
   useEffect(() => {
@@ -116,13 +122,31 @@ export default function OrdersPage() {
         console.error('Failed to load custom quote count:', error)
       }
     }
+    const loadOpenSamples = async () => {
+      try {
+        const response = await api.get('/orders/samples/open-count', {
+          headers: { 'X-Skip-Cache': '1' },
+        })
+        if (!cancelled) setOpenSampleCount(Number(response.data?.count) || 0)
+      } catch (error) {
+        console.error('Failed to load open sample count:', error)
+      }
+    }
     void loadNewQuotes()
-    const timer = window.setInterval(loadNewQuotes, 20000)
-    window.addEventListener('focus', loadNewQuotes)
+    void loadOpenSamples()
+    const timer = window.setInterval(() => {
+      void loadNewQuotes()
+      void loadOpenSamples()
+    }, 20000)
+    const onFocus = () => {
+      void loadNewQuotes()
+      void loadOpenSamples()
+    }
+    window.addEventListener('focus', onFocus)
     return () => {
       cancelled = true
       window.clearInterval(timer)
-      window.removeEventListener('focus', loadNewQuotes)
+      window.removeEventListener('focus', onFocus)
     }
   }, [])
 
@@ -134,7 +158,8 @@ export default function OrdersPage() {
         limit: 200,
       }
       if (statusFilter) params.status = statusFilter
-      if (debouncedSearch) params.search = debouncedSearch // Используем debounced search
+      if (debouncedSearch) params.search = debouncedSearch
+      params.kind = samplesMode ? 'SAMPLE' : 'ORDER'
 
       const response = await api.get('/orders', { params })
       
@@ -155,13 +180,13 @@ export default function OrdersPage() {
     } finally {
       setLoading(false)
     }
-  }, [statusFilter, debouncedSearch])
+  }, [statusFilter, debouncedSearch, samplesMode])
 
   // Загружаем заказы при изменении фильтра или поиска (с debounce)
   useEffect(() => {
     loadOrders()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statusFilter, debouncedSearch])
+  }, [statusFilter, debouncedSearch, samplesMode])
 
   useEffect(() => {
     const statusParam = searchParams.get('status') ?? ''
@@ -242,6 +267,10 @@ export default function OrdersPage() {
           ? { designStage: nextDesignStage, designNeedsRevision: nextDesignNeedsRevision }
           : {}),
       })
+      if (order.kind === 'SAMPLE') {
+        const response = await api.get('/orders/samples/open-count', { headers: { 'X-Skip-Cache': '1' } })
+        setOpenSampleCount(Number(response.data?.count) || 0)
+      }
     } catch (error) {
       console.error('Failed to update order status:', error)
       setOrders((prevOrders) =>
@@ -393,6 +422,10 @@ export default function OrdersPage() {
 
     try {
       await api.put(`/orders/${orderId}`, { status: 'IN_PRODUCTION' })
+      if (order.kind === 'SAMPLE') {
+        const response = await api.get('/orders/samples/open-count', { headers: { 'X-Skip-Cache': '1' } })
+        setOpenSampleCount(Number(response.data?.count) || 0)
+      }
     } catch (error) {
       console.error('Failed to start order:', error)
       setOrders((prevOrders) =>
@@ -570,13 +603,51 @@ export default function OrdersPage() {
       <div className="space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Заказы</h1>
-            <p className="text-gray-600 dark:text-gray-300 mt-1">Управление производством и заказами</p>
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
+              {samplesMode ? 'Образцы' : 'Заказы'}
+            </h1>
+            <p className="text-gray-600 dark:text-gray-300 mt-1">
+              {samplesMode ? 'Производство образцов' : 'Управление производством и заказами'}
+            </p>
+            <div className="mt-3 inline-flex rounded-xl border border-gray-200 bg-gray-50 p-1 dark:border-[#333333] dark:bg-[#292929]">
+              <button
+                type="button"
+                onClick={() => {
+                  const nextParams = new URLSearchParams(searchParams.toString())
+                  nextParams.delete('kind')
+                  const query = nextParams.toString()
+                  router.replace(`/orders${query ? `?${query}` : ''}`, { scroll: false })
+                }}
+                className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${
+                  samplesMode ? 'text-gray-600 hover:text-gray-900 dark:text-[#d4d4d4]' : 'bg-white text-gray-900 shadow-sm dark:!bg-[#EDC147] dark:!text-[#171717]'
+                }`}
+              >
+                Заказы
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const nextParams = new URLSearchParams(searchParams.toString())
+                  nextParams.set('kind', 'sample')
+                  router.replace(`/orders?${nextParams.toString()}`, { scroll: false })
+                }}
+                className={`relative rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${
+                  samplesMode ? 'bg-white text-gray-900 shadow-sm dark:!bg-[#EDC147] dark:!text-[#171717]' : 'text-gray-600 hover:text-gray-900 dark:text-[#d4d4d4]'
+                }`}
+              >
+                Образцы
+                {openSampleCount > 0 ? (
+                  <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold leading-none text-white shadow">
+                    {openSampleCount > 99 ? '99+' : openSampleCount}
+                  </span>
+                ) : null}
+              </button>
+            </div>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-3">
             <Link
               href="/orders/calculations"
-              className="relative inline-flex items-center gap-2 rounded-lg border border-primary-200 bg-white px-4 py-2 font-medium text-primary-700 transition-colors hover:bg-primary-50"
+              className="relative inline-flex items-center gap-2 rounded-lg border border-primary-200 bg-white px-4 py-2 font-medium text-primary-700 transition-colors hover:bg-primary-50 dark:!border-[#333333] dark:!bg-[#202124] dark:!text-[#f3f4f6] dark:hover:!bg-[#292929]"
             >
               <Calculator className="h-5 w-5" />
               <span>Индивидуальный просчет</span>
@@ -587,17 +658,17 @@ export default function OrdersPage() {
               ) : null}
             </Link>
             <Link
-              href="/orders/new"
+              href={samplesMode ? '/orders/new?kind=sample' : '/orders/new'}
               className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
             >
               <Plus className="h-5 w-5" />
-              <span>Новый заказ</span>
+              <span>{samplesMode ? 'Новый образец' : 'Новый заказ'}</span>
             </Link>
           </div>
         </div>
 
         {/* Filters */}
-        <div className="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-xl shadow-primary-900/5 p-4">
+        <div className="overflow-hidden rounded-3xl border border-gray-200 bg-white p-4 shadow-xl shadow-primary-900/5 dark:border-transparent dark:bg-transparent dark:shadow-none dark:px-0">
           <div className="flex flex-col md:flex-row gap-4">
             <div className="flex-1 relative">
               <Search className="absolute left-3 top-3 h-5 w-5 text-gray-400" />
@@ -638,16 +709,16 @@ export default function OrdersPage() {
             return (
               <div
                 key={status}
-                className={`overflow-hidden rounded-3xl border transition-colors shadow-xl shadow-primary-900/5 ${
+                className={`overflow-hidden rounded-3xl border shadow-sm transition-colors ${
                   dragOverStatus === status
-                    ? 'border-primary-500 bg-primary-50'
-                    : 'border-gray-200 bg-white'
+                    ? 'border-primary-500 bg-primary-50 dark:!border-[#EDC147] dark:!bg-[#292929]'
+                    : 'border-gray-200 bg-white dark:!border-[#333333] dark:!bg-[#202124] dark:shadow-none'
                 }`}
                 onDragOver={(e) => handleDragOver(e, status)}
                 onDragLeave={handleDragLeave}
                 onDrop={(e) => handleDrop(e, status)}
               >
-                <div className="relative border-b border-gray-200 bg-gradient-to-r from-primary-600/10 via-primary-500/10 to-transparent px-4 py-3">
+                <div className="relative border-b border-gray-200 bg-gradient-to-r from-primary-600/10 via-primary-500/10 to-transparent px-4 py-3 dark:!border-[#333333] dark:bg-none">
                   <div className="flex items-center justify-between">
                     <h3 className="font-semibold text-gray-900 text-sm">{label}</h3>
                     <span className="text-xs text-gray-700 bg-white/80 border border-gray-200 px-2 py-1 rounded-lg">
@@ -688,8 +759,8 @@ export default function OrdersPage() {
                       {order.client?.phone && (
                         <p className="text-xs text-gray-500 mb-1">{order.client.phone}</p>
                       )}
-                      {order.client?.company && (
-                        <p className="text-sm text-gray-900 font-semibold mb-1">{order.client.company}</p>
+                      {orderBrand(order) && (
+                        <p className="text-sm text-gray-900 font-semibold mb-1">{orderBrand(order)}</p>
                       )}
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-xs font-semibold text-primary-600">
@@ -747,7 +818,7 @@ export default function OrdersPage() {
                         <div className="mt-3 pt-3 border-t border-gray-200">
                           <button
                             onClick={(e) => handleTakeDesign(order.id, e)}
-                            className="w-full px-3 py-2 text-xs bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium"
+                            className="w-full rounded-lg bg-primary-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-primary-700 dark:!border dark:!border-[#EDC147] dark:!bg-transparent dark:!text-[#EDC147] dark:hover:!bg-[#EDC147]/10"
                           >
                             Взять в работу
                           </button>
@@ -773,7 +844,7 @@ export default function OrdersPage() {
                                 alert('Ошибка при отправке на согласование')
                               }
                             }}
-                            className="w-full px-3 py-2 text-xs bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium"
+                            className="w-full rounded-lg bg-primary-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-primary-700 dark:!border dark:!border-[#EDC147] dark:!bg-transparent dark:!text-[#EDC147] dark:hover:!bg-[#EDC147]/10"
                           >
                             Отправить на согласование
                           </button>
@@ -811,7 +882,7 @@ export default function OrdersPage() {
                         <div className="mt-3 pt-3 border-t border-gray-200 space-y-2">
                           <button
                             onClick={(e) => handleDesignApproved(order.id, e)}
-                            className="w-full px-3 py-2 text-xs bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors font-medium"
+                            className="w-full rounded-lg bg-emerald-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-emerald-700 dark:!border dark:!border-emerald-400 dark:!bg-transparent dark:!text-emerald-300 dark:hover:!bg-emerald-400/10"
                           >
                             Макет согласован
                           </button>
@@ -856,7 +927,7 @@ export default function OrdersPage() {
                         <div className="mt-3 pt-3 border-t border-gray-200">
                           <button
                             onClick={(e) => handleOrderStarted(order.id, e)}
-                            className="w-full px-3 py-2 text-xs bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-medium"
+                            className="w-full rounded-lg bg-purple-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-purple-700 dark:!border dark:!border-purple-400 dark:!bg-transparent dark:!text-purple-300 dark:hover:!bg-purple-400/10"
                           >
                             Заказ запущен
                           </button>
@@ -885,10 +956,10 @@ export default function OrdersPage() {
                                   type="button"
                                   onClick={(e) => handleItemReady(order.id, item.id, e)}
                                   disabled={Boolean(item.productionEndDate)}
-                                  className={`shrink-0 px-2 py-1 text-[10px] rounded-md font-medium transition-colors ${
+                                  className={`shrink-0 rounded-md px-2 py-1 text-[10px] font-medium transition-colors ${
                                     item.productionEndDate
-                                      ? 'bg-emerald-100 text-emerald-700 border border-emerald-200 cursor-not-allowed'
-                                      : 'bg-emerald-600 text-white hover:bg-emerald-700'
+                                      ? 'cursor-not-allowed border border-emerald-200 bg-emerald-100 text-emerald-700 dark:!border-emerald-400 dark:!bg-transparent dark:!text-emerald-300'
+                                      : 'bg-emerald-600 text-white hover:bg-emerald-700 dark:!border dark:!border-emerald-400 dark:!bg-transparent dark:!text-emerald-300 dark:hover:!bg-emerald-400/10'
                                   }`}
                                 >
                                   Готов
@@ -904,7 +975,7 @@ export default function OrdersPage() {
                         <div className="mt-3 pt-3 border-t border-gray-200">
                           <button
                             onClick={(e) => handleOrderReady(order.id, e)}
-                            className="w-full px-3 py-2 text-xs bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors font-medium"
+                            className="w-full rounded-lg bg-emerald-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-emerald-700 dark:!border dark:!border-emerald-400 dark:!bg-transparent dark:!text-emerald-300 dark:hover:!bg-emerald-400/10"
                           >
                             Заказ готов
                           </button>
@@ -916,7 +987,7 @@ export default function OrdersPage() {
                         <div className="mt-3 pt-3 border-t border-gray-200">
                           <button
                             onClick={(e) => handleOrderDelivered(order.id, e)}
-                            className="w-full px-3 py-2 text-xs bg-gray-700 text-white rounded-lg hover:bg-gray-800 transition-colors font-medium"
+                            className="w-full rounded-lg bg-gray-700 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-gray-800 dark:!border dark:!border-[#d4d4d4] dark:!bg-transparent dark:!text-[#d4d4d4] dark:hover:!bg-white/5"
                           >
                             Доставлен
                           </button>

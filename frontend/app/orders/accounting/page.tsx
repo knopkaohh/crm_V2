@@ -18,6 +18,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useDebounce } from '@/hooks/useDebounce'
+import { orderBrand } from '@/lib/order-brand'
 import { ORDER_MATERIAL_OPTIONS } from '@/lib/order-materials'
 
 const STATUS_OPTIONS = [
@@ -57,6 +58,9 @@ interface AccountingOrder {
   id: string
   orderNumber: string
   status: string
+  kind?: 'ORDER' | 'SAMPLE' | null
+  brand?: string | null
+  organization?: string | null
   totalAmount: number
   source?: string | null
   paymentType?: string | null
@@ -229,16 +233,17 @@ function managerNameForExport(manager: AccountingOrder['manager']): string {
   return manager.firstName?.trim() || `${manager.firstName} ${manager.lastName}`.trim()
 }
 
-function buildAccountingExportFileName(dateFrom: string, dateTo: string): string {
+function buildAccountingExportFileName(dateFrom: string, dateTo: string, samples: boolean): string {
+  const prefix = samples ? 'uchet-obraztsov' : 'uchet-zakazov'
   if (dateFrom || dateTo) {
-    return `uchet-zakazov-${dateFrom || 'start'}-${dateTo || 'end'}.xlsx`
+    return `${prefix}-${dateFrom || 'start'}-${dateTo || 'end'}.xlsx`
   }
 
   const now = new Date()
   const yyyy = now.getFullYear()
   const mm = String(now.getMonth() + 1).padStart(2, '0')
   const dd = String(now.getDate()).padStart(2, '0')
-  return `uchet-zakazov-${yyyy}-${mm}-${dd}.xlsx`
+  return `${prefix}-${yyyy}-${mm}-${dd}.xlsx`
 }
 
 export default function OrderAccountingPage() {
@@ -246,6 +251,7 @@ export default function OrderAccountingPage() {
   const [loading, setLoading] = useState(true)
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
+  const [ledger, setLedger] = useState<'orders' | 'samples'>('orders')
   const [searchQuery, setSearchQuery] = useState('')
   const debouncedSearch = useDebounce(searchQuery, 300)
   const [managerFilter, setManagerFilter] = useState('all')
@@ -281,7 +287,7 @@ export default function OrderAccountingPage() {
 
       do {
         const res = await api.get('/orders', {
-          params: { page, limit: PAGE_SIZE, forAccounting: '1' },
+          params: { page, limit: PAGE_SIZE, forAccounting: '1', kind: 'ALL' },
           headers: { 'X-Skip-Cache': 'true' },
         })
         const batch = res.data?.data ?? res.data ?? []
@@ -327,7 +333,9 @@ export default function OrderAccountingPage() {
   }, [managerFilter, managerOptions])
 
   const filteredOrders = useMemo(() => {
-    let list = orders
+    let list = orders.filter(
+      (order) => (order.kind || 'ORDER') === (ledger === 'samples' ? 'SAMPLE' : 'ORDER'),
+    )
 
     if (dateFrom || dateTo) {
       list = list.filter((o) => {
@@ -361,6 +369,8 @@ export default function OrderAccountingPage() {
           (o.orderNumber || '').toLowerCase().includes(qLower) ||
           (o.client?.name || '').toLowerCase().includes(qLower) ||
           (o.client?.phone || '').includes(q) ||
+          orderBrand(o).toLowerCase().includes(qLower) ||
+          (o.organization || '').toLowerCase().includes(qLower) ||
           (o.client?.company || '').toLowerCase().includes(qLower) ||
           managerName.includes(qLower)
         )
@@ -368,7 +378,7 @@ export default function OrderAccountingPage() {
     }
 
     return list
-  }, [orders, dateFrom, dateTo, managerFilter, unpaidOnlyFilter, debouncedSearch])
+  }, [orders, dateFrom, dateTo, managerFilter, unpaidOnlyFilter, debouncedSearch, ledger])
 
   const hasActiveFilters = Boolean(
     dateFrom || dateTo || managerFilter !== 'all' || debouncedSearch.trim() || unpaidOnlyFilter,
@@ -565,7 +575,7 @@ export default function OrderAccountingPage() {
           managerNameForExport(order.manager),
           paymentLabel,
           cleanExportText(order.client?.name),
-          cleanExportText(order.client?.company),
+          cleanExportText(orderBrand(order)),
           item ? Number(item.quantity ?? 0) : '',
           itemDetails.material,
           itemDetails.size,
@@ -605,8 +615,8 @@ export default function OrderAccountingPage() {
     })
 
     const workbook = XLSX.utils.book_new()
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Учёт заказов')
-    XLSX.writeFile(workbook, buildAccountingExportFileName(dateFrom, dateTo))
+    XLSX.utils.book_append_sheet(workbook, worksheet, ledger === 'samples' ? 'Учёт образцов' : 'Учёт заказов')
+    XLSX.writeFile(workbook, buildAccountingExportFileName(dateFrom, dateTo, ledger === 'samples'))
   }
 
   const inputDateClass =
@@ -633,19 +643,46 @@ export default function OrderAccountingPage() {
 
   return (
     <Layout>
-      <div className="flex min-h-0 max-h-[calc(100dvh-8rem)] flex-col space-y-6">
+      <div className="flex min-h-0 flex-col space-y-6 md:max-h-[calc(100dvh-8rem)]">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 flex-shrink-0">
           <div>
             <div className="flex items-center gap-2">
               <FileSpreadsheet className="h-8 w-8 text-primary-600" />
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Учёт заказов</h1>
+              <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
+                {ledger === 'samples' ? 'Учёт образцов' : 'Учёт заказов'}
+              </h1>
+            </div>
+            <div className="mt-3 ml-10 inline-flex rounded-xl border border-gray-200 bg-gray-50 p-1 dark:border-[#333333] dark:bg-[#292929]">
+              <button
+                type="button"
+                onClick={() => setLedger('orders')}
+                className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${
+                  ledger === 'orders'
+                    ? 'bg-white text-gray-900 shadow-sm dark:!bg-[#EDC147] dark:!text-[#171717]'
+                    : 'text-gray-600 dark:text-[#d4d4d4]'
+                }`}
+              >
+                Заказы
+              </button>
+              <button
+                type="button"
+                onClick={() => setLedger('samples')}
+                className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${
+                  ledger === 'samples'
+                    ? 'bg-white text-gray-900 shadow-sm dark:!bg-[#EDC147] dark:!text-[#171717]'
+                    : 'text-gray-600 dark:text-[#d4d4d4]'
+                }`}
+              >
+                Образцы
+              </button>
             </div>
             <p className="text-gray-600 dark:text-gray-300 mt-1 ml-10">
-              Сводная таблица по заказам CRM
-              {!loading && orders.length > 0 && (
+              {ledger === 'samples' ? 'Сводная таблица по образцам' : 'Сводная таблица по заказам CRM'}
+              {!loading && filteredOrders.length > 0 && (
                 <span className="text-gray-500 dark:text-gray-400">
                   {' '}
-                  · в базе {orders.length.toLocaleString('ru-RU')} заказов
+                  · в базе {filteredOrders.length.toLocaleString('ru-RU')}{' '}
+                  {ledger === 'samples' ? 'образцов' : 'заказов'}
                 </span>
               )}
             </p>
@@ -665,7 +702,7 @@ export default function OrderAccountingPage() {
             </div>
           </div>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-wrap">
-            <div className="flex items-center gap-2 rounded-2xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 shadow-sm">
+            <div className="flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-3 py-2 shadow-sm dark:!border-transparent dark:!bg-[#202124] dark:shadow-none">
               <Calendar className="h-4 w-4 text-gray-500 shrink-0" />
               <input
                 type="date"
@@ -691,14 +728,14 @@ export default function OrderAccountingPage() {
             </button>
             <Link
               href="/orders"
-              className="inline-flex items-center justify-center gap-2 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors shadow-sm"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm transition-colors hover:bg-gray-50 dark:!border-transparent dark:!bg-[#202124] dark:!text-[#f3f4f6] dark:shadow-none dark:hover:!bg-[#292929]"
             >
               <ExternalLink className="h-4 w-4" /> К заказам
             </Link>
           </div>
         </div>
 
-        <div className="flex flex-col md:flex-row gap-3 flex-shrink-0 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3 shadow-sm">
+        <div className="flex flex-shrink-0 flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm dark:!border-transparent dark:!bg-[#202124] dark:shadow-none md:flex-row">
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
             <input
@@ -754,7 +791,7 @@ export default function OrderAccountingPage() {
               className={`rounded-2xl border px-4 py-3 shadow-sm ${
                 card.label === 'Сумма неоплаченных'
                   ? 'border-red-200 bg-red-50/80 dark:border-red-800 dark:bg-red-900/20'
-                  : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800'
+                  : 'border-gray-200 bg-white dark:!border-transparent dark:!bg-[#202124]'
               }`}
             >
               <span
@@ -779,7 +816,7 @@ export default function OrderAccountingPage() {
           ))}
         </div>
 
-        <div className="flex-1 min-h-0 overflow-hidden rounded-3xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-xl shadow-primary-900/5 flex flex-col">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-xl shadow-primary-900/5 dark:!border-transparent dark:!bg-[#202124] dark:shadow-none">
           <div className="flex-1 min-h-0 overflow-auto">
             <table className="w-full min-w-[48rem] table-fixed border-collapse text-sm">
               <thead className="sticky top-0 z-10">
@@ -801,7 +838,7 @@ export default function OrderAccountingPage() {
                   const managerName = order.manager
                     ? `${order.manager.firstName} ${order.manager.lastName}`.trim()
                     : '—'
-                  const brand = order.client?.company?.trim() || '—'
+                  const brand = orderBrand(order) || '—'
                   const orderTotal = Number(order.totalAmount ?? 0)
                   const paidAmount = paidAmountForOrder(order)
                   const remaining = Math.max(0, orderTotal - paidAmount)
