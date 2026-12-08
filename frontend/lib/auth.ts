@@ -24,8 +24,11 @@ export const auth = {
   getCurrentUser: async (): Promise<User> => {
     const response = await api.get('/auth/me', {
       timeout: 12000,
-      headers: { 'X-No-Retry': '1', 'X-Skip-Cache': '1' },
+      headers: { 'X-No-Retry': '1', 'X-Skip-Cache': '1', 'Cache-Control': 'no-store' },
     })
+    if (!response.data?.id) {
+      throw new Error('Пустой ответ профиля')
+    }
     return response.data
   },
 

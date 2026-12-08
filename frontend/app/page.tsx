@@ -1,20 +1,12 @@
 'use client'
 
 import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
 
 export default function Home() {
-  const router = useRouter()
-
   useEffect(() => {
-    // Проверка токена и редирект на дашборд
     const token = localStorage.getItem('token')
-    if (token) {
-      router.push('/dashboard')
-    } else {
-      router.replace('/login')
-    }
-  }, [router])
+    window.location.replace(token ? '/dashboard' : '/login')
+  }, [])
 
   return (
     <div className="flex min-h-screen min-h-[100svh] items-center justify-center">

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { useRouter, usePathname } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { auth, User } from '@/lib/auth'
 import {
@@ -30,7 +30,6 @@ interface LayoutProps {
 }
 
 export default function Layout({ children }: LayoutProps) {
-  const router = useRouter()
   const pathname = usePathname()
   const [user, setUser] = useState<User | null>(null)
   const [initializing, setInitializing] = useState(true)
@@ -48,17 +47,15 @@ export default function Layout({ children }: LayoutProps) {
       try {
         const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null
         if (!token) {
-          router.replace('/login')
+          window.location.replace('/login')
           return
         }
         const userData = await auth.getCurrentUser()
         setUser(userData)
       } catch (error) {
-        // Не вызываем logout здесь, чтобы избежать бесконечного цикла
-        // Просто перенаправляем на страницу входа
         localStorage.removeItem('token')
         localStorage.removeItem('user')
-        router.replace('/login')
+        window.location.replace('/login')
       } finally {
         setInitializing(false)
       }
