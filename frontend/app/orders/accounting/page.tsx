@@ -816,9 +816,9 @@ export default function OrderAccountingPage() {
           ))}
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-xl shadow-primary-900/5 dark:!border-transparent dark:!bg-[#202124] dark:shadow-none">
-          <div className="flex-1 min-h-0 overflow-auto">
-            <table className="w-full min-w-[48rem] table-fixed border-collapse text-sm">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-xl shadow-primary-900/5 max-md:overflow-visible dark:!border-transparent dark:!bg-[#202124] dark:shadow-none">
+          <div className="min-h-0 flex-1 overflow-auto max-md:overflow-visible">
+            <table className="phone-table w-full min-w-[48rem] table-fixed border-collapse text-sm md:min-w-[48rem]">
               <thead className="sticky top-0 z-10">
                 <tr>
                   <th className={`${thClass} w-10`} aria-label="Развернуть" />
@@ -879,7 +879,7 @@ export default function OrderAccountingPage() {
                             )}
                           </button>
                         </td>
-                        <td className={`${tdClass} w-[7rem] max-w-[7rem]`}>
+                        <td className={`${tdClass} w-[7rem] max-w-[7rem]`} data-label="Статус">
                           <select
                             value={order.status}
                             disabled={statusSavingId === order.id}
@@ -894,7 +894,7 @@ export default function OrderAccountingPage() {
                             ))}
                           </select>
                         </td>
-                        <td className={tdClass}>
+                        <td className={tdClass} data-label="№ заказа">
                           <div className="flex items-center gap-2">
                             <span className="font-medium">{order.orderNumber || '—'}</span>
                             <Link
@@ -905,12 +905,12 @@ export default function OrderAccountingPage() {
                             </Link>
                           </div>
                         </td>
-                        <td className={`${tdClass} whitespace-nowrap text-gray-600 dark:text-gray-300`}>
+                        <td className={`${tdClass} whitespace-nowrap text-gray-600 dark:text-gray-300`} data-label="Дата">
                           {formatDateRu(order.createdAt)}
                         </td>
-                        <td className={`${tdClass} text-gray-700 dark:text-gray-200`}>{managerName}</td>
-                        <td className={tdClass}>{brand}</td>
-                        <td className={`${tdClass} text-right font-semibold tabular-nums`}>
+                        <td className={`${tdClass} text-gray-700 dark:text-gray-200`} data-label="Кто продал">{managerName}</td>
+                        <td className={tdClass} data-label="Бренд">{brand}</td>
+                        <td className={`${tdClass} text-right font-semibold tabular-nums`} data-label="Сумма">
                           {formatRub(orderTotal)}
                         </td>
                       </tr>

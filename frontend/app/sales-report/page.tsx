@@ -516,7 +516,7 @@ export default function SalesReportPage() {
                       </div>
                     </button>
                     {open && (
-                      <div className="px-5 pb-4 bg-gray-50/50">
+                      <div className="overflow-x-auto px-3 pb-4 bg-gray-50/50 sm:px-5">
                         {manager.days.length === 0 ? (
                           <p className="text-sm text-gray-500 py-3">Нет дневных отчётов</p>
                         ) : (

@@ -558,13 +558,13 @@ export default function DashboardPage() {
         </div>
 
         <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-[#333333] dark:bg-[#202124]">
-          <div className="grid grid-cols-12">
-            <div className="col-span-7 border-b border-r border-gray-200 bg-primary-50/70 px-4 py-3 dark:border-[#333333] dark:bg-transparent">
+          <div className="grid grid-cols-1 sm:grid-cols-12">
+            <div className="border-b border-gray-200 bg-primary-50/70 px-4 py-3 sm:col-span-7 sm:border-r dark:border-[#333333] dark:bg-transparent">
               <h2 className="text-sm font-semibold tracking-wide text-gray-800">
                 План продаж на {selectedPeriod}
               </h2>
             </div>
-            <div className="col-span-5 flex items-center justify-between gap-2 border-b border-gray-200 bg-primary-100/70 px-4 py-3 dark:border-[#333333] dark:bg-transparent">
+            <div className="flex items-center justify-between gap-2 border-b border-gray-200 bg-primary-100/70 px-4 py-3 sm:col-span-5 dark:border-[#333333] dark:bg-transparent">
               <h2 className="text-sm font-semibold tracking-wide text-gray-800">Выполнение</h2>
               {!isIsolated && (
                 <button

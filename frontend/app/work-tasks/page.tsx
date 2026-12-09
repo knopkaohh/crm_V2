@@ -513,12 +513,12 @@ export default function WorkTasksPage() {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 shadow-sm">
+            <label className="flex w-full items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 shadow-sm sm:w-auto">
               <UserRound className="h-4 w-4 text-gray-500 shrink-0" />
               <select
                 value={selectedAssigneeId}
                 onChange={(e) => setSelectedAssigneeId(e.target.value)}
-                className="text-sm border-0 bg-transparent focus:ring-0 text-gray-800 min-w-[180px]"
+                className="w-full min-w-0 border-0 bg-transparent text-sm text-gray-800 focus:ring-0 sm:min-w-[180px]"
               >
                 {users.map((u) => (
                   <option key={u.id} value={u.id}>
