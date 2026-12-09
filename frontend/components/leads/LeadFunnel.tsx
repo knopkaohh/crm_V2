@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { CalendarClock, FileText, Phone, ShoppingCart, UserX, X } from 'lucide-react'
 import { useCoarsePointer } from '@/lib/use-coarse-pointer'
 import MobileStageSelect from '@/components/MobileStageSelect'
+import MobileStageBar from '@/components/MobileStageBar'
 
 export const FUNNEL_STAGES = [
   { id: 'NEW_LEAD', label: 'Новый лид', dot: 'bg-emerald-500' },
@@ -67,6 +68,7 @@ export default function LeadFunnel({
   onDeleteLead,
   onOpenLead,
 }: LeadFunnelProps) {
+  const [mobileStage, setMobileStage] = useState<string>(FUNNEL_STAGES[0].id)
   const [dragId, setDragId] = useState<string | null>(null)
   const [dragOverStage, setDragOverStage] = useState<string | null>(null)
   const suppressClickRef = useRef(false)
@@ -101,14 +103,24 @@ export default function LeadFunnel({
           <div className="h-12 w-12 animate-spin rounded-full border-4 border-primary-100 border-t-primary-500" />
         </div>
       ) : (
+        <>
+        <MobileStageBar
+          stages={FUNNEL_STAGES.map((stage) => ({
+            id: stage.id,
+            label: stage.label,
+            count: leads.filter((lead) => stageOf(lead) === stage.id).length,
+          }))}
+          value={mobileStage}
+          onChange={setMobileStage}
+        />
         <div className="app-scroll overflow-x-auto pb-2">
-        <div className="mx-auto flex w-max min-w-full justify-center gap-3">
+        <div className="mx-auto flex w-full flex-col gap-3 md:w-max md:min-w-full md:flex-row md:justify-center">
           {FUNNEL_STAGES.map((stage) => {
             const columnLeads = leads.filter((lead) => stageOf(lead) === stage.id)
             return (
               <div
                 key={stage.id}
-                className={`flex w-72 shrink-0 flex-col rounded-2xl border bg-gray-50 ${
+                className={`${mobileStage === stage.id ? '' : 'max-md:hidden'} flex w-full shrink-0 flex-col rounded-2xl border bg-gray-50 md:w-72 ${
                   dragOverStage === stage.id ? 'border-primary-400 bg-primary-50' : 'border-gray-200'
                 }`}
                 onDragOver={(event) => {
@@ -291,6 +303,7 @@ export default function LeadFunnel({
           })}
         </div>
         </div>
+        </>
       )}
     </div>
   )

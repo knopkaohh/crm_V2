@@ -9,6 +9,7 @@ import { apiCache } from '@/lib/cache'
 import { auth, type User } from '@/lib/auth'
 import { useCoarsePointer } from '@/lib/use-coarse-pointer'
 import MobileStageSelect from '@/components/MobileStageSelect'
+import MobileStageBar from '@/components/MobileStageBar'
 import { Kanban, Plus, Loader2, UserCircle, Building2, X, Paperclip } from 'lucide-react'
 
 type ProjectSaleStage =
@@ -258,8 +259,13 @@ export default function ProjectSalesPage() {
   const activeStages = funnelMode === 'project' ? PROJECT_STAGES : BRAND_VISIT_STAGES
   const gridColsClass =
     funnelMode === 'project'
-      ? 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5'
-      : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
+      ? 'grid-cols-1 md:grid-cols-3 lg:grid-cols-5'
+      : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4'
+  const [mobileStage, setMobileStage] = useState<string>(activeStages[0].id)
+
+  useEffect(() => {
+    setMobileStage(activeStages[0].id)
+  }, [funnelMode, activeStages])
 
   const sortedManagers = useMemo(() => sortManagers(managers), [managers])
 
@@ -714,13 +720,26 @@ export default function ProjectSalesPage() {
             <button
               type="button"
               onClick={openModal}
-              className="flex items-center justify-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors shrink-0"
+              className="flex w-full items-center justify-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors shrink-0 md:w-auto"
             >
               <Plus className="h-5 w-5" />
               <span>Назначить новые бренды</span>
             </button>
           </div>
         </div>
+
+        <MobileStageBar
+          stages={activeStages.map((stage) => ({
+            id: stage.id,
+            label: stage.label,
+            count:
+              funnelMode === 'project'
+                ? (projectByStage.get(stage.id as ProjectSaleStage)?.length ?? 0)
+                : (brandVisitByStage.get(stage.id as BrandVisitStage)?.length ?? 0),
+          }))}
+          value={mobileStage}
+          onChange={setMobileStage}
+        />
 
         <div
           className={`grid ${gridColsClass} gap-4`}
@@ -733,7 +752,7 @@ export default function ProjectSalesPage() {
             return (
               <div
                 key={col.id}
-                className={`overflow-hidden rounded-3xl border transition-colors shadow-xl shadow-primary-900/5 ${
+                className={`${mobileStage === col.id ? '' : 'max-md:hidden'} overflow-hidden rounded-3xl border transition-colors shadow-xl shadow-primary-900/5 ${
                   dragOverStage === col.id
                     ? 'border-primary-500 bg-primary-50'
                     : 'border-gray-200 bg-white'
@@ -914,7 +933,7 @@ export default function ProjectSalesPage() {
                 return (
                   <div
                     key={col.id}
-                    className={`overflow-hidden rounded-3xl border transition-colors shadow-xl shadow-primary-900/5 ${
+                    className={`${mobileStage === col.id ? '' : 'max-md:hidden'} overflow-hidden rounded-3xl border transition-colors shadow-xl shadow-primary-900/5 ${
                       dragOverStage === col.id
                         ? 'border-primary-500 bg-primary-50'
                         : 'border-gray-200 bg-white'

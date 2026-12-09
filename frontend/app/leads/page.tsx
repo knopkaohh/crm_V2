@@ -1517,7 +1517,7 @@ export default function LeadsPage() {
                   : 'Управление контактами, быстрые заметки и перевод в заказы'}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="phone-toolbar flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={() => {

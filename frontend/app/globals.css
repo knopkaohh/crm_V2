@@ -340,18 +340,119 @@ body {
     overflow: hidden;
   }
 
+  .app-shell > aside {
+    position: fixed;
+    flex: 0 0 0px;
+    width: 16rem;
+  }
+
   .app-main,
   .app-scroll {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     height: auto;
     max-height: none;
     overflow: visible;
-    flex: none;
+    flex: 1 1 auto;
+  }
+
+  main p,
+  main h1,
+  main h2,
+  main h3 {
+    overflow-wrap: anywhere;
   }
 
   .app-header {
     position: sticky;
     top: 0;
     z-index: 30;
+  }
+
+  main h1 {
+    font-size: 1.5rem;
+    line-height: 2rem;
+    overflow-wrap: anywhere;
+  }
+
+  .phone-toolbar {
+    width: 100%;
+  }
+
+  .phone-toolbar > a,
+  .phone-toolbar > button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .phone-table {
+    min-width: 0 !important;
+  }
+
+  .phone-table thead {
+    display: none;
+  }
+
+  .phone-table tbody {
+    display: block;
+  }
+
+  .phone-table tr {
+    display: block;
+    margin: 0.75rem;
+    overflow: hidden;
+    border: 1px solid #e5e7eb;
+    border-radius: 1rem;
+    background: #fff;
+  }
+
+  .dark .phone-table tr {
+    border-color: #333333;
+    background: #202124;
+  }
+
+  .phone-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: auto !important;
+    max-width: none !important;
+    white-space: normal !important;
+    border: 0;
+    padding: 0.65rem 0.9rem;
+  }
+
+  .phone-table td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    color: #6b7280;
+    font-size: 0.75rem;
+  }
+
+  .dark .phone-table td::before {
+    color: #a3a3a3;
+  }
+
+  .phone-table td:not([data-label])::before,
+  .phone-table td[colspan]::before {
+    content: none;
+  }
+
+  .phone-table td[colspan] {
+    display: block;
+    padding: 0;
+  }
+
+  .phone-table td select {
+    width: min(100%, 14rem);
+    max-width: none !important;
+  }
+
+  main .flex.items-start.gap-2 > span:last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 }
 

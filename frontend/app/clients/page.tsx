@@ -274,7 +274,63 @@ const confirmAndDeleteClosedContact = async (
               <div className="h-12 w-12 animate-spin rounded-full border-4 border-primary-100 border-t-primary-500" />
             </div>
           ) : (
-            <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow dark:!border-transparent dark:shadow-none">
+            <>
+            <div className="space-y-3 md:hidden">
+              {clients.map((client) => (
+                <article
+                  key={client.id}
+                  className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:!border-[#333333] dark:!bg-[#202124] dark:shadow-none"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <Link href={`/clients/${client.id}`} className="text-base font-semibold text-gray-900 hover:text-primary-600">
+                        {client.name}
+                      </Link>
+                      <p className="mt-0.5 truncate text-sm text-gray-600">{client.company || 'Бренд не указан'}</p>
+                    </div>
+                    <button
+                      onClick={() => handleDeleteClient(client.id)}
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-red-500 hover:bg-red-50"
+                      title="Удалить клиента"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <dl className="mt-3 space-y-1.5 text-sm">
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-gray-500">Телефон</dt>
+                      <dd className="text-right text-gray-900">{client.phone || '—'}</dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-gray-500">Менеджер</dt>
+                      <dd className="text-right text-gray-900">
+                        {client.manager ? `${client.manager.firstName} ${client.manager.lastName}` : '—'}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-gray-500">Заказы</dt>
+                      <dd className="text-right font-semibold text-gray-900">{client.ordersCount || 0}</dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-gray-500">Крайний заказ</dt>
+                      <dd className="text-right text-gray-900">{formatDate(client.lastOrderDate)}</dd>
+                    </div>
+                  </dl>
+                  <Link
+                    href={`/clients/${client.id}`}
+                    className="mt-3 inline-flex w-full items-center justify-center rounded-xl border border-primary-300 px-3 py-2 text-sm font-semibold text-primary-700 dark:!border-[#EDC147] dark:!text-[#EDC147]"
+                  >
+                    Открыть
+                  </Link>
+                </article>
+              ))}
+              {clients.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-gray-300 px-6 py-12 text-center text-sm text-gray-500">
+                  Клиенты не найдены
+                </div>
+              ) : null}
+            </div>
+            <div className="hidden overflow-hidden rounded-lg border border-gray-200 bg-white shadow dark:!border-transparent dark:shadow-none md:block">
               <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50">
@@ -363,6 +419,7 @@ const confirmAndDeleteClosedContact = async (
                 ) : null}
               </div>
             </div>
+            </>
           )
         ) : null}
 
@@ -384,7 +441,52 @@ const confirmAndDeleteClosedContact = async (
                   </p>
                 </div>
               ) : (
-                <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow dark:!border-transparent dark:shadow-none">
+                <>
+                <div className="space-y-3 md:hidden">
+                  {closedContacts.map((contact) => (
+                    <article
+                      key={contact.id}
+                      className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:!border-[#333333] dark:!bg-[#202124] dark:shadow-none"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-gray-900">{contact.clientName}</p>
+                          <p className="mt-1 text-sm text-gray-600">{contact.clientPhone || '—'}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => confirmAndDeleteClosedContact(contact.id, setClosedContacts)}
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-400 hover:bg-red-50 hover:text-red-600"
+                          title="Удалить закрытый контакт"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                      <dl className="mt-3 space-y-1.5 text-sm">
+                        <div className="flex justify-between gap-3">
+                          <dt className="text-gray-500">Источник</dt>
+                          <dd className="text-right text-gray-900">{contact.source || '—'}</dd>
+                        </div>
+                        <div className="flex justify-between gap-3">
+                          <dt className="text-gray-500">Менеджер</dt>
+                          <dd className="text-right text-gray-900">
+                            {contact.manager ? `${contact.manager.firstName} ${contact.manager.lastName}` : '—'}
+                          </dd>
+                        </div>
+                        <div className="flex justify-between gap-3">
+                          <dt className="shrink-0 text-gray-500">Причина</dt>
+                          <dd className="text-right text-gray-900">{contact.reason}</dd>
+                        </div>
+                        <div className="flex justify-between gap-3">
+                          <dt className="text-gray-500">Закрыт</dt>
+                          <dd className="text-right text-gray-900">{formatDateTime(contact.createdAt)}</dd>
+                        </div>
+                      </dl>
+                      {contact.notes ? <p className="mt-2 text-xs text-gray-500">{contact.notes}</p> : null}
+                    </article>
+                  ))}
+                </div>
+                <div className="hidden overflow-hidden rounded-lg border border-gray-200 bg-white shadow dark:!border-transparent dark:shadow-none md:block">
                   <div className="overflow-x-auto">
                     <table className="min-w-full divide-y divide-gray-200">
                       <thead className="bg-gray-50">
@@ -475,6 +577,7 @@ const confirmAndDeleteClosedContact = async (
                     </table>
                   </div>
                 </div>
+                </>
               )}
             </div>
           )
