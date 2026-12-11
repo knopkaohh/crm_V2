@@ -19,6 +19,7 @@ export type PricedQuoteItem = {
 const MAX_ITEMS = 30;
 const MAX_NAME = 200;
 const MAX_SPEC = 5000;
+const MAX_NOTE = 4000;
 const MAX_QUANTITY = 1_000_000;
 const MAX_PRICE = 100_000_000;
 
@@ -103,6 +104,20 @@ export function parseQuotePrices(
     ok: true,
     items: itemIds.map((id) => ({ id, price: byId.get(id) as number })),
   };
+}
+
+export function parseResultNote(
+  value: unknown,
+): { ok: true; note: string | null } | { ok: false; error: string } {
+  if (value == null) return { ok: true, note: null };
+  if (typeof value !== 'string') {
+    return { ok: false, error: 'Некорректный комментарий' };
+  }
+  const note = value.trim();
+  if (note.length > MAX_NOTE) {
+    return { ok: false, error: 'Комментарий слишком длинный' };
+  }
+  return { ok: true, note: note || null };
 }
 
 export function quoteTotal(prices: Array<number | null>): number | null {

@@ -10,6 +10,7 @@ import {
   isDragStatus,
   parseQuoteItems,
   parseQuotePrices,
+  parseResultNote,
   quoteTotal,
 } from '../utils/custom-quote';
 
@@ -80,6 +81,7 @@ function serializeQuote(quote: QuoteWithItems) {
     createdBy: quote.createdBy,
     items,
     files: quote.files,
+    resultNote: quote.resultNote,
     totalAmount: quoteTotal(items.map((item) => item.price)),
   };
 }
@@ -219,12 +221,18 @@ router.patch('/:id/result', authenticate, async (req: AuthRequest, res) => {
       return res.status(404).json({ error: 'Просчет не найден' });
     }
 
+    const body = req.body as { items?: unknown; comment?: unknown };
     const parsed = parseQuotePrices(
-      (req.body as { items?: unknown })?.items,
+      body.items,
       existing.items.map((item) => item.id),
     );
     if (!parsed.ok) {
       return res.status(400).json({ error: parsed.error });
+    }
+
+    const note = body.comment === undefined ? null : parseResultNote(body.comment);
+    if (note && !note.ok) {
+      return res.status(400).json({ error: note.error });
     }
 
     const updated = await prisma.$transaction(async (tx) => {
@@ -236,7 +244,10 @@ router.patch('/:id/result', authenticate, async (req: AuthRequest, res) => {
       }
       return tx.customQuote.update({
         where: { id: existing.id },
-        data: { status: 'DONE' },
+        data: {
+          status: 'DONE',
+          resultNote: note && note.ok ? note.note : existing.resultNote,
+        },
         include: quoteInclude,
       });
     });
