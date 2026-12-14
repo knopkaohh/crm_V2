@@ -6,6 +6,7 @@ import { randomUUID } from 'crypto';
 import { pathToFileURL } from 'url';
 import PDFDocument from 'pdfkit';
 import { Order, Client, OrderItem } from '@prisma/client';
+import { renderDesignedInvoicePdf } from './invoice-design';
 
 interface InvoiceData {
   order: Order & {
@@ -376,10 +377,20 @@ async function convertWordToPDF(wordPath: string, pdfPath: string): Promise<void
 }
 
 /**
- * Генерирует PDF счет на основе Word шаблона (с fallback без LibreOffice).
- * INVOICE_SIMPLE_PDF=1 — только упрощённый pdfkit-PDF (удобно для VPS без LibreOffice).
+ * PDF счёта в жёлтом макете.
+ * INVOICE_LEGACY_DOCX=1 — прежний Word-шаблон и LibreOffice.
  */
 export async function generateInvoicePDF(data: InvoiceData): Promise<Buffer> {
+  const legacy = String(process.env.INVOICE_LEGACY_DOCX || '').toLowerCase();
+  if (!['1', 'true', 'yes'].includes(legacy)) {
+    try {
+      return await renderDesignedInvoicePdf(data);
+    } catch (error: any) {
+      console.error('[invoice] новый макет не собрался, запасной PDF:', error?.message || error);
+      return generateInvoicePdfSimple(data);
+    }
+  }
+
   const simpleFlag = String(process.env.INVOICE_SIMPLE_PDF || '').toLowerCase();
   if (['1', 'true', 'yes'].includes(simpleFlag)) {
     return generateInvoicePdfSimple(data);
