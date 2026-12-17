@@ -20,7 +20,7 @@ export default function MobileStageSelect({ value, options, onChange }: MobileSt
           event.stopPropagation()
           onChange(event.target.value)
         }}
-        className="w-full rounded-lg border border-gray-200 bg-white px-2 py-2 text-base text-gray-900"
+        className="w-full rounded-lg border border-gray-200 bg-white px-2 py-2 text-base text-gray-900 dark:border-[#333333] dark:bg-[#292929] dark:text-[#f3f4f6]"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>

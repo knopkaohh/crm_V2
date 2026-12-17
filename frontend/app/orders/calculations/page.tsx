@@ -38,6 +38,7 @@ interface Quote {
   }
   items: QuoteItem[]
   files?: QuoteFile[]
+  resultNote?: string | null
   totalAmount: number | null
 }
 
@@ -120,7 +121,11 @@ export default function CustomQuotesPage() {
   const [attachments, setAttachments] = useState<File[]>([])
   const [saving, setSaving] = useState(false)
   const [detail, setDetail] = useState<Quote | null>(null)
-  const [priceDialog, setPriceDialog] = useState<{ quote: Quote; values: Record<string, string> } | null>(null)
+  const [priceDialog, setPriceDialog] = useState<{
+    quote: Quote
+    values: Record<string, string>
+    comment: string
+  } | null>(null)
   const draftKey = useRef(2)
   const suppressClickRef = useRef(false)
   const coarsePointer = useCoarsePointer()
@@ -230,6 +235,7 @@ export default function CustomQuotesPage() {
       values: Object.fromEntries(
         quote.items.map((item) => [item.id, item.price == null ? '' : String(item.price).replace('.', ',')]),
       ),
+      comment: quote.resultNote ?? '',
     })
   }
 
@@ -271,7 +277,10 @@ export default function CustomQuotesPage() {
 
     setSaving(true)
     try {
-      const response = await api.patch(`/custom-quotes/${priceDialog.quote.id}/result`, { items })
+      const response = await api.patch(`/custom-quotes/${priceDialog.quote.id}/result`, {
+        items,
+        comment: priceDialog.comment,
+      })
       const saved = response.data as Quote
       setQuotes((current) => current.map((item) => (item.id === saved.id ? saved : item)))
       setDetail((current) => (current?.id === saved.id ? saved : current))
@@ -471,6 +480,9 @@ export default function CustomQuotesPage() {
                           Сумма {formatMoney(quote.totalAmount)}
                         </p>
                       ) : null}
+                      {quote.resultNote?.trim() ? (
+                        <p className="mt-1 line-clamp-4 whitespace-pre-wrap text-xs text-gray-600">{quote.resultNote}</p>
+                      ) : null}
                       {quote.status === 'DONE' ? (
                         <button
                           type="button"
@@ -482,7 +494,7 @@ export default function CustomQuotesPage() {
                           }}
                           className="mt-3 w-full rounded-lg border border-primary-200 bg-white px-3 py-1.5 text-xs font-medium text-primary-700 transition hover:bg-primary-50"
                         >
-                          Изменить стоимость
+                          Изменить результат
                         </button>
                       ) : null}
                     </article>
@@ -685,6 +697,12 @@ export default function CustomQuotesPage() {
                   </ul>
                 </div>
               ) : null}
+              {detail.resultNote?.trim() ? (
+                <div className="rounded-xl border border-gray-200 p-4">
+                  <p className="text-sm font-semibold text-gray-800">Комментарий</p>
+                  <p className="mt-2 whitespace-pre-wrap text-sm text-gray-700">{detail.resultNote}</p>
+                </div>
+              ) : null}
               {detail.totalAmount != null ? (
                 <p className="text-right text-base font-semibold text-gray-900">
                   Сумма просчета {formatMoney(detail.totalAmount)}
@@ -709,7 +727,7 @@ export default function CustomQuotesPage() {
             <div className="border-b border-gray-200 px-5 py-4">
               <h2 className="text-lg font-semibold text-gray-900">Результат просчета</h2>
               <p className="text-sm text-gray-500">
-                {formatQuoteNumber(priceDialog.quote.number)} · укажите стоимость каждой позиции
+                {formatQuoteNumber(priceDialog.quote.number)} · укажите стоимость каждой позиции и, если нужно, комментарий
               </p>
             </div>
             <div className="space-y-3 overflow-y-auto px-5 py-4">
@@ -741,6 +759,19 @@ export default function CustomQuotesPage() {
               <p className="text-right text-base font-semibold text-gray-900">
                 Сумма просчета {pricesComplete ? formatMoney(priceTotal) : '—'}
               </p>
+              <label className="block text-sm text-gray-700">
+                Комментарий
+                <textarea
+                  value={priceDialog.comment}
+                  onChange={(event) =>
+                    setPriceDialog((current) => (current ? { ...current, comment: event.target.value } : current))
+                  }
+                  rows={3}
+                  maxLength={4000}
+                  className="mt-1 w-full resize-y rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-primary-500"
+                  placeholder="Необязательно"
+                />
+              </label>
             </div>
             <div className="flex justify-end gap-2 border-t border-gray-200 px-5 py-4">
               <button

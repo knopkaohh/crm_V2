@@ -279,6 +279,7 @@ router.get('/:id/invoice', authenticate, async (req: AuthRequest, res) => {
         managerId: true,
         orderNumber: true,
         brand: true,
+        organization: true,
         totalAmount: true,
         client: {
           select: {
@@ -306,6 +307,8 @@ router.get('/:id/invoice', authenticate, async (req: AuthRequest, res) => {
             name: true,
             quantity: true,
             price: true,
+            notes: true,
+            material: true,
           },
           orderBy: { createdAt: 'asc' },
         },

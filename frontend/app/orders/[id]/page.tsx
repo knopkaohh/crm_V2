@@ -708,12 +708,12 @@ export default function OrderDetailPage() {
   return (
     <Layout>
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
             <h1 className="text-3xl font-bold text-gray-900">Заказ {order.orderNumber || order.id}</h1>
             <p className="text-gray-600 mt-1">{getCurrentStageLabel()}</p>
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="phone-toolbar flex flex-wrap items-center justify-end gap-2">
             {isEditing ? (
               <>
                 <button

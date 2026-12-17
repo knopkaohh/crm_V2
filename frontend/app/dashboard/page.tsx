@@ -438,9 +438,9 @@ export default function DashboardPage() {
   return (
     <Layout>
       <div className="space-y-6">
-        <div className="rounded-2xl border border-primary-100 bg-gradient-to-b from-primary-50 to-white p-6 shadow-sm dark:border-0 dark:bg-transparent dark:bg-none dark:p-0 dark:shadow-none">
+        <div className="min-w-0 max-w-full rounded-2xl border border-primary-100 bg-gradient-to-b from-primary-50 to-white p-4 shadow-sm sm:p-6 dark:border-0 dark:bg-transparent dark:bg-none dark:p-0 dark:shadow-none">
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-            <div>
+            <div className="min-w-0">
               <h1 className="text-3xl font-bold text-gray-900">Главная</h1>
               <p className="text-gray-600 mt-1">
                 {isIsolated
@@ -448,13 +448,13 @@ export default function DashboardPage() {
                   : 'Ключевые показатели по продажам и эффективности команды'}
               </p>
             </div>
-            <label className="flex w-fit items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-700 shadow-sm dark:border-[#333333] dark:bg-[#292929] dark:text-[#d4d4d4] dark:shadow-none">
-              <CalendarRange className="h-4 w-4" />
+            <label className="flex w-fit max-w-full items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-700 shadow-sm dark:border-[#333333] dark:bg-[#292929] dark:text-[#d4d4d4] dark:shadow-none">
+              <CalendarRange className="h-4 w-4 shrink-0" />
               <input
                 type="month"
                 value={selectedPeriod}
                 onChange={(event) => setSelectedPeriod(event.target.value)}
-                className="bg-transparent text-sm outline-none"
+                className="min-w-0 max-w-full bg-transparent text-sm outline-none"
               />
             </label>
           </div>
@@ -558,13 +558,13 @@ export default function DashboardPage() {
         </div>
 
         <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-[#333333] dark:bg-[#202124]">
-          <div className="grid grid-cols-12">
-            <div className="col-span-7 border-b border-r border-gray-200 bg-primary-50/70 px-4 py-3 dark:border-[#333333] dark:bg-transparent">
+          <div className="grid grid-cols-1 sm:grid-cols-12">
+            <div className="border-b border-gray-200 bg-primary-50/70 px-4 py-3 sm:col-span-7 sm:border-r dark:border-[#333333] dark:bg-transparent">
               <h2 className="text-sm font-semibold tracking-wide text-gray-800">
                 План продаж на {selectedPeriod}
               </h2>
             </div>
-            <div className="col-span-5 flex items-center justify-between gap-2 border-b border-gray-200 bg-primary-100/70 px-4 py-3 dark:border-[#333333] dark:bg-transparent">
+            <div className="flex items-center justify-between gap-2 border-b border-gray-200 bg-primary-100/70 px-4 py-3 sm:col-span-5 dark:border-[#333333] dark:bg-transparent">
               <h2 className="text-sm font-semibold tracking-wide text-gray-800">Выполнение</h2>
               {!isIsolated && (
                 <button

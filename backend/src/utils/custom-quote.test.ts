@@ -1,5 +1,5 @@
 import assert from 'assert';
-import { isDragStatus, parsePrice, parseQuoteItems, parseQuotePrices, quoteTotal } from './custom-quote';
+import { isDragStatus, parsePrice, parseQuoteItems, parseQuotePrices, parseResultNote, quoteTotal } from './custom-quote';
 
 const draft = parseQuoteItems([
   { name: '  Жаккард  ', quantity: '500', specification: '  40×20, черный  ' },
@@ -44,5 +44,14 @@ assert.equal(quoteTotal([20.5, 10]), 30.5);
 assert.equal(quoteTotal([20.5, null]), null);
 assert.equal(isDragStatus('DONE'), false);
 assert.equal(isDragStatus('IN_CALCULATION'), true);
+
+const note = parseResultNote('  Срок 10 дней  ');
+assert.equal(note.ok, true);
+if (note.ok) assert.equal(note.note, 'Срок 10 дней');
+const emptyNote = parseResultNote('   ');
+assert.equal(emptyNote.ok && emptyNote.note, null);
+assert.equal(parseResultNote(null).ok, true);
+assert.equal(parseResultNote(12).ok, false);
+assert.equal(parseResultNote('а'.repeat(4001)).ok, false);
 
 console.log('custom-quote tests passed');

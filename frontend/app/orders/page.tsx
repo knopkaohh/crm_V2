@@ -7,6 +7,7 @@ import api from '@/lib/api'
 import { auth, type User } from '@/lib/auth'
 import { useCoarsePointer } from '@/lib/use-coarse-pointer'
 import MobileStageSelect from '@/components/MobileStageSelect'
+import MobileStageBar from '@/components/MobileStageBar'
 import { Plus, Search, Package, Trash2, FileText, CheckCircle2, Clock3, Calculator } from 'lucide-react'
 import Link from 'next/link'
 import { useDebounce } from '@/hooks/useDebounce'
@@ -105,6 +106,9 @@ export default function OrdersPage() {
   const [newQuoteCount, setNewQuoteCount] = useState(0)
   const [openSampleCount, setOpenSampleCount] = useState(0)
   const coarsePointer = useCoarsePointer()
+  const [mobileStage, setMobileStage] = useState(
+    initialStatusFilter === 'DESIGN_APPROVAL' ? 'DESIGN_IN_DEVELOPMENT' : initialStatusFilter || 'NEW_ORDER'
+  )
 
   useEffect(() => {
     void auth.getCurrentUser().then(setCurrentUser).catch(() => setCurrentUser(null))
@@ -562,6 +566,24 @@ export default function OrdersPage() {
     { key: 'ORDER_READY', label: 'Заказ готов' },
   ] as const
 
+  useEffect(() => {
+    if (statusFilter === 'DESIGN_APPROVAL') {
+      setMobileStage('DESIGN_IN_DEVELOPMENT')
+    } else if (columns.some((column) => column.key === statusFilter)) {
+      setMobileStage(statusFilter)
+    }
+  }, [statusFilter])
+
+  const ordersInColumn = (status: string) => {
+    if (status === 'DESIGN_IN_DEVELOPMENT') {
+      return (groupedOrders.DESIGN_APPROVAL || []).filter((order) => getDesignStage(order) === 'IN_DEVELOPMENT')
+    }
+    if (status === 'DESIGN_ON_APPROVAL') {
+      return (groupedOrders.DESIGN_APPROVAL || []).filter((order) => getDesignStage(order) === 'ON_APPROVAL')
+    }
+    return groupedOrders[status] || []
+  }
+
   const getEffectiveDeadline = (order: Order): string | null => {
     if (order.deadline) return order.deadline
     const itemDeadlines = (order.items || [])
@@ -644,7 +666,7 @@ export default function OrdersPage() {
               </button>
             </div>
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-3">
+          <div className="phone-toolbar flex flex-wrap items-center justify-end gap-3">
             <Link
               href="/orders/calculations"
               className="relative inline-flex items-center gap-2 rounded-lg border border-primary-200 bg-white px-4 py-2 font-medium text-primary-700 transition-colors hover:bg-primary-50 dark:!border-[#333333] dark:!bg-[#202124] dark:!text-[#f3f4f6] dark:hover:!bg-[#292929]"
@@ -697,19 +719,24 @@ export default function OrdersPage() {
           </div>
         </div>
 
+        <MobileStageBar
+          stages={columns.map((column) => ({
+            id: column.key,
+            label: column.label,
+            count: ordersInColumn(column.key).length,
+          }))}
+          value={mobileStage}
+          onChange={setMobileStage}
+        />
+
         {/* Kanban Board */}
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
           {columns.map(({ key: status, label }) => {
-            const statusOrders =
-              status === 'DESIGN_IN_DEVELOPMENT'
-                ? (groupedOrders.DESIGN_APPROVAL || []).filter((o) => getDesignStage(o) === 'IN_DEVELOPMENT')
-                : status === 'DESIGN_ON_APPROVAL'
-                  ? (groupedOrders.DESIGN_APPROVAL || []).filter((o) => getDesignStage(o) === 'ON_APPROVAL')
-                  : (groupedOrders[status] || [])
+            const statusOrders = ordersInColumn(status)
             return (
               <div
                 key={status}
-                className={`overflow-hidden rounded-3xl border shadow-sm transition-colors ${
+                className={`${mobileStage === status ? '' : 'max-md:hidden'} overflow-hidden rounded-3xl border shadow-sm transition-colors ${
                   dragOverStatus === status
                     ? 'border-primary-500 bg-primary-50 dark:!border-[#EDC147] dark:!bg-[#292929]'
                     : 'border-gray-200 bg-white dark:!border-[#333333] dark:!bg-[#202124] dark:shadow-none'
